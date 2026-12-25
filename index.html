@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>모래첨탑 3D</title>
+<meta name="claude:search" content="모래첨탑 3D는 사막 행성의 거대한 고대 천문대를 오르는 3인칭 3D 등반 게임입니다. 망토를 두른 측량사가 난파선 언덕, 무너지는 다리, 기둥 숲, 거인의 방, 차가 달리는 하늘 도로를 지나 모래가오리와 바람을 타고 탑 꼭대기에 오른 뒤, 거대한 시계와 두 색의 길, 중력이 약한 부서진 달, 별똥별 대포로 이어지는 하늘 구역을 오르며, 떨어지면 올라온 길을 다시 가야 합니다. 스캔한 실사 재질, 모래언덕과 협곡, 고리 행성이 있는 사실적인 풍경입니다. 온리업이나 항아리게임 같은 3D 점프맵, climbing game, rage game, platformer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=Gothic+A1:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff3dc;--plate:#34150fd9;--water:#5ff0dc;--deep:#34150f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:linear-gradient(#6f8ea3,#e9d3ab 68%,#c79a63 68%);color:var(--ink);font:500 16px/1.5 "Gothic A1","Noto Sans KR",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:700 17px/1.2 "Gothic A1","Noto Sans KR",sans-serif;color:var(--ink);background:var(--plate);border:0;border-radius:14px;min-height:48px;padding:12px 20px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--water);outline-offset:3px}button:disabled{opacity:.6;cursor:default}
+h1,h2,#m{font-family:Hahmlet,"Noto Serif KR",serif;font-weight:800;line-height:1.05;margin:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.panel{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(8vh,64px) 20px max(4vh,20px);gap:10px;overflow:auto}
+.panel p{margin:0;max-width:30em}
+#title h1{font-size:clamp(44px,12vw,58px)}
+#title .go{margin-top:auto;display:grid;gap:12px;width:min(100%,430px);background:#34150fe6;border-radius:26px;padding:24px 18px 18px}
+@media(min-aspect-ratio:1/1){#title{align-items:flex-start;padding:20px max(5vw,20px)}#title .go{margin-block:auto}}
+.big{background:var(--water);color:#0c2b2e;font-size:20px;min-height:58px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{background:#fff3dc1f;font-size:16px;padding:10px 8px;line-height:1.35}
+.seg button small{display:block;font-weight:500;font-size:13px}
+.seg button[aria-pressed=true]{background:#fff3dc;color:var(--deep)}
+.soft{background:#fff3dc24}#how,#best{font-size:14px}
+.panel{touch-action:pan-y}.box>div{margin-block:auto}.box{justify-content:flex-start;padding-block:16px;background:#34150f80}
+.box>div{background:var(--deep);border-radius:24px;padding:26px 22px;display:grid;gap:12px;width:min(100%,390px)}
+.box h2{font-size:32px}#stop>div{gap:9px;padding:20px 22px}#stop button:not(.big){min-height:46px;padding:9px 16px}@media(max-height:560px){#stop>div{grid-template-columns:1fr 1fr;width:min(100%,590px)}#stop h2,#stop .vol,#credit,#stop .big{grid-column:1/-1}#stop .vol{grid-template-columns:auto 1fr auto 1fr}#stop h2{font-size:24px}#stop .big{min-height:46px;font-size:17px}}
+dl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:4px 0}dt{font-size:14px}dd{margin:0;font:800 25px/1.2 Hahmlet,"Noto Serif KR",serif;font-variant-numeric:tabular-nums}
+.vol{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;align-items:center;text-align:start;font-weight:700}input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--water);touch-action:none}
+#zones{z-index:7}#zones>div{width:min(100%,560px)}#zones p{justify-self:center;font-size:15px}#zlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}#zlist small{display:block;font-weight:500;font-size:13px;margin-top:2px}
+#rank{z-index:8}#rank>div{width:min(100%,520px);max-height:100%;grid-template-rows:auto auto auto auto minmax(90px,1fr) auto;gap:10px;padding:20px 18px}#rlist{list-style:none;margin:0;padding:0;overflow:auto;touch-action:pan-y;display:grid;gap:4px;align-content:start}#rlist li{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;text-align:start;padding:7px 12px;border-radius:12px;background:#fff3dc14}#rlist li.me{background:#5ff0dc33;box-shadow:inset 0 0 0 2px var(--water)}#rlist i{font:800 19px/1 Hahmlet,"Noto Serif KR",serif}#rlist b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rlist small{font-size:13px;opacity:.8}#rlist strong{font-size:19px;font-variant-numeric:tabular-nums}#rname{display:grid;grid-template-columns:1fr auto;gap:8px}#rname label{grid-column:1/-1;font-size:15px}#rin{font:700 17px "Gothic A1","Noto Sans KR",sans-serif;min-height:48px;padding:0 14px;border-radius:14px;border:2px solid #fff3dc59;background:#0003;color:var(--ink);user-select:text;-webkit-user-select:text;touch-action:auto}#rin:focus{outline:0;border-color:var(--water)}#rname .big{font-size:17px;min-height:48px}#rmsg{justify-self:center;grid-row:5;grid-column:1;align-self:center}#rlist{grid-row:5;grid-column:1}#rback{grid-row:6}
+#credit{font-size:13px;opacity:.8}#fpsz{font-size:14px;grid-column:1/-1}
+</style>
+<div class="panel" id="title">
+<div class="go">
+<h1>모래첨탑 3D</h1><p>탑을 넘어 별까지 올라가<br>하늘 정거장의 구조선을 찾으세요</p>
+<div class="seg"><button id="soft" aria-pressed="true">순한맛<small>등불에서 다시 시작</small></button><button id="hard" aria-pressed="false">매운맛<small>떨어지면 떨어진 대로</small></button></div>
+<button class="big" id="start" disabled>불러오는 중</button>
+<button class="soft" id="cont" hidden>이어서 오르기</button>
+<button class="soft" id="pick" hidden>구역 골라 시작</button>
+<button class="soft" id="rk" hidden>순위표</button>
+<div id="how">벽에 닿은 채 앞으로 밀면 매달려 올라가요</div><div id="best" hidden></div>
+</div></div>
+
+<style>
+#hud{position:fixed;z-index:3;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));pointer-events:none;background:var(--plate);border-radius:16px;padding:10px 16px 9px}
+#m{font-size:34px}#m small{font-size:18px;margin-left:3px}
+#sub{display:flex;gap:14px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+#sub svg{width:12px;height:15px;vertical-align:-2px;margin-right:4px}
+#tools{position:fixed;z-index:6;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:8px}
+#tools button{width:48px;height:48px;padding:0;display:grid;place-items:center}
+#tools svg{width:24px;height:24px}
+#toast{position:fixed;z-index:3;left:50%;top:max(104px,12%);transform:translate(-50%,8px);opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;text-align:center;background:var(--plate);border-radius:16px;padding:12px 22px;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast b{display:block;font:800 26px/1.2 Hahmlet,"Noto Serif KR",serif}
+#rail{position:fixed;z-index:3;right:max(26px,env(safe-area-inset-right));top:24%;height:34%;width:8px;border-radius:8px;background:#34150f99;pointer-events:none}
+#rail i{position:absolute;left:2px;right:2px;bottom:0;border-radius:4px;background:#fff3dc}
+#rail b{position:absolute;left:50%;width:12px;height:12px;margin:0 0 -6px -6px;border-radius:50%;background:#c9a27a;border:3px solid #34150f}
+#rail b.on{background:var(--water)}
+#rail u{position:absolute;right:14px;width:0;height:0;margin-bottom:-7px;border:7px solid transparent;border-left:11px solid #ffedc4;border-right:0;filter:drop-shadow(0 0 1px #34150f)}
+#stick{position:fixed;z-index:2;width:132px;height:132px;margin:-66px;border-radius:50%;background:#34150f66;border:2px solid #fff3dc59;pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;background:#fff3dcb3}
+#jump{position:fixed;z-index:4;right:max(26px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));width:clamp(96px,13vw,122px);height:clamp(96px,13vw,122px);border-radius:50%;background:#34150f8c;border:2px solid #fff3dc59;display:grid;place-items:center;touch-action:none}
+#jump svg{width:44px;height:44px;opacity:.8}#jump.on{border-color:var(--water);color:var(--water)}
+#fps{position:fixed;z-index:3;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:none;background:var(--plate);border-radius:10px;padding:5px 12px;font-size:14px;font-weight:700;white-space:pre;font-variant-numeric:tabular-nums}
+#fade{position:fixed;inset:0;z-index:2;background:#34150f;opacity:0;pointer-events:none;transition:opacity .3s}
+</style>
+<div id="hud" hidden><div id="m">0<small>m</small></div><div id="sub"><span id="tm">0:00</span><span><svg viewBox="0 0 12 15"><path d="M6 0C8 4 12 7 12 10a6 5 0 0 1-12 0C0 7 4 4 6 0Z" fill="#5ff0dc"/></svg><span id="dr">0/10</span></span></div></div>
+<div id="tools">
+<button id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<button id="mute" aria-label="소리 켜고 끄기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" fill="currentColor"/><path id="wv" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>
+<button id="pause" aria-label="잠시 멈춤" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.5" height="14" rx="1"/><rect x="13.5" y="5" width="4.5" height="14" rx="1"/></svg></button>
+</div>
+<div id="toast" role="status"><b></b><span></span></div>
+<div id="rail" hidden><i></i><u></u></div>
+<div id="stick" hidden><i></i></div>
+<div id="jump" aria-label="점프" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l7-7 7 7M12 7v12"/></svg></div>
+<div id="fps" hidden></div><div id="fade"></div>
+<div class="panel box" id="stop" hidden><div><h2>잠시 쉬는 중</h2><button class="big" id="resume">계속 오르기</button><div class="vol"><label for="vm">배경음악</label><input type="range" id="vm" min="0" max="100" step="5"><label for="vs">효과음</label><input type="range" id="vs" min="0" max="100" step="5"></div><button class="soft" id="mine">내 음악 넣기</button><input type="file" id="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac" hidden><button class="soft" id="lamp">마지막 등불로 돌아가기</button><button class="soft" id="qual">화질: 자동</button><button class="soft" id="fpsb">속도 표시: 끔</button><button class="soft" id="again">처음부터</button><button class="soft" id="home">첫 화면</button><p id="fpsz" hidden></p><p id="credit">3D 모델 KayKit, 재질 ambientCG, 효과음 Kenney (모두 CC0)</p></div></div>
+<div class="panel box" id="zones" hidden><div><h2>어디서 시작할까요?</h2><p>가 본 등불에서 시작해요.<br>최고 기록은 처음부터 올라야 남아요.</p><div id="zlist"></div><button class="soft" id="zback">돌아가기</button></div></div>
+<div class="panel box" id="rank" hidden><div><h2>순위표</h2><div class="seg"><button id="rsoft">순한맛</button><button id="rhard">매운맛</button></div><form id="rname"><label for="rin">순위에 보일 닉네임이에요. 누구나 볼 수 있으니 실명은 피해 주세요.</label><input id="rin" maxlength="12" autocomplete="off" placeholder="12자까지"><button class="big">저장</button></form><button class="soft" id="rchg" hidden></button><p id="rmsg"></p><ol id="rlist"></ol><button class="soft" id="rback">돌아가기</button></div></div>
+<div class="panel box" id="end" hidden><div><h2>구조선에 닿았어요!</h2><p id="etext"></p><dl><div><dt>시간</dt><dd id="et"></dd></div><div><dt>추락</dt><dd id="ef"></dd></div><div><dt>물방울</dt><dd id="ed"></dd></div></dl><button class="soft" id="rk2" hidden>순위표 보기</button><button class="big" id="re">다시 오르기</button><button class="soft" id="home2">첫 화면</button></div></div>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

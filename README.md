@@ -1,1 +1,9 @@
-# sand-spire
+# 모래첨탑 3D
+
+사막 행성의 고대 천문대를 지나 별까지 올라가는 3D 등반 게임이에요.
+
+**게임 하기:** https://fbtmdals04.github.io/sand-spire/
+
+- 만드는 과정 없이 `index.html`과 `js/`, `data/`를 그대로 올리면 돌아가요.
+- 온라인 순위표는 Firebase(Firestore)를 써요. 연결 정보는 `js/config.js`, 기록 보호 규칙은 `firestore.rules`에 있어요.
+- 모델, 재질, 효과음 출처는 `LICENSE-models.txt`에 있어요.

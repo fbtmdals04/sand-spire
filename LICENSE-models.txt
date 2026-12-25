@@ -1,0 +1,6 @@
+3D objects: KayKit by Kay Lousberg (www.kaylousberg.com), CC0 1.0 - https://github.com/KayKit-Game-Assets
+Scanned materials: ambientCG (ambientcg.com), CC0 1.0 - Rock023, Rock020, WoodFloor043, Metal007
+Sound effects: Kenney (www.kenney.nl), CC0 1.0 - Impact Sounds, RPG Audio (layered and re-mixed)
+Music: two original pieces composed and rendered in code for this game
+Hero, tower, dunes, canyons, ruins, creatures, sky, sand/cloth textures: made in code for this game
+Engine: three.js (MIT), three-mesh-bvh (MIT)

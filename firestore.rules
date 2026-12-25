@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /{mode}/{uid} {
+      function ok() {
+        let d = request.resource.data;
+        return mode in ['soft', 'hard']
+          && request.auth != null && request.auth.uid == uid
+          && d.keys().hasOnly(['name','rank','time','falls','drops','height','done','at'])
+          && d.keys().hasAll(['name','rank','time','falls','drops','height','done','at'])
+          && d.name is string && d.name.size() >= 1 && d.name.size() <= 12
+          && d.rank is number && d.time is number && d.time >= 0 && d.time < 1000000
+          && d.falls is int && d.falls >= 0 && d.falls < 1000000
+          && d.drops is int && d.drops >= 0 && d.drops <= 17
+          && d.height is number && d.height >= 0 && d.height <= 270
+          && d.done is bool && d.at == request.time
+          && (d.done ? (d.time >= 120 && d.rank == d.time) : d.rank == 1000000 - d.height);
+      }
+      allow read: if mode in ['soft', 'hard'];
+      allow create: if ok();
+      allow update: if ok() && request.resource.data.rank <= resource.data.rank;
+    }
+  }
+}
