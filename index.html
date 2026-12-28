@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>모래첨탑 3D</title>
-<meta name="claude:search" content="모래첨탑 3D는 사막 행성의 거대한 고대 천문대를 오르는 3인칭 3D 등반 게임입니다. 망토를 두른 측량사가 난파선 언덕, 무너지는 다리, 기둥 숲, 거인의 방, 차가 달리는 하늘 도로를 지나 모래가오리와 바람을 타고 탑 꼭대기에 오른 뒤, 거대한 시계와 두 색의 길, 중력이 약한 부서진 달, 별똥별 대포로 이어지는 하늘 구역을 오르며, 2장 뒤집힌 별에서는 중력이 도는 세계에서 벽과 천장을 걷고 4초 전의 나를 밟고 오르며, 떨어지면 올라온 길을 다시 가야 합니다. 스캔한 실사 재질, 모래언덕과 협곡, 고리 행성이 있는 사실적인 풍경입니다. 온리업이나 항아리게임 같은 3D 점프맵, climbing game, rage game, platformer.">
+<title>승탑의 전설</title>
+<meta name="claude:search" content="승탑의 전설은 사막 행성의 거대한 고대 천문대를 오르는 3인칭 3D 등반 게임입니다. 망토를 두른 측량사가 난파선 언덕, 무너지는 다리, 기둥 숲, 거인의 방, 차가 달리는 하늘 도로를 지나 모래가오리와 바람을 타고 탑 꼭대기에 오른 뒤, 거대한 시계와 두 색의 길, 중력이 약한 부서진 달, 별똥별 대포로 이어지는 하늘 구역을 오르며, 2장 뒤집힌 별에서는 중력이 도는 세계에서 벽과 천장을 걷고 4초 전의 나를 밟고 오르며, 떨어지면 올라온 길을 다시 가야 합니다. 스캔한 실사 재질, 모래언덕과 협곡, 고리 행성이 있는 사실적인 풍경입니다. 온리업이나 항아리게임 같은 3D 점프맵, climbing game, rage game, platformer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=Gothic+A1:wght@500;700&display=swap">
 <style>
@@ -23,6 +23,7 @@ h1,h2,#m{font-family:Hahmlet,"Noto Serif KR",serif;font-weight:800;line-height:1
 <style>
 .panel{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(8vh,64px) 20px max(4vh,20px);gap:10px;overflow:auto}
 .panel p{margin:0;max-width:30em}
+#title #sub{justify-self:center;margin-inline:auto;text-align:center}
 #title h1{font-size:clamp(44px,12vw,58px)}
 #title .go{margin-top:auto;display:grid;gap:12px;width:min(100%,430px);background:#34150fe6;border-radius:26px;padding:24px 18px 18px}
 @media(min-aspect-ratio:1/1){#title{align-items:flex-start;padding:20px max(5vw,20px)}#title .go{margin-block:auto}}
@@ -43,7 +44,7 @@ dl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:4px 0}dt{font-s
 </style>
 <div class="panel" id="title">
 <div class="go">
-<h1>모래첨탑 3D</h1><p id="sub">탑을 넘어 별까지 올라가<br>하늘 정거장의 구조선을 찾으세요</p>
+<h1>승탑의 전설</h1><p id="sub">탑을 넘어 별까지 올라가<br>하늘 정거장의 구조선을 찾으세요</p>
 <div class="seg"><button id="c1" aria-pressed="true">1장 모래첨탑<small>별까지 오르기</small></button><button id="c2" aria-pressed="false">2장 뒤집힌 별<small>중력이 도는 세계</small></button></div>
 <div class="seg"><button id="soft" aria-pressed="true">순한맛<small>등불에서 다시 시작</small></button><button id="hard" aria-pressed="false">매운맛<small>떨어지면 떨어진 대로</small></button></div>
 <button class="big" id="start" disabled>불러오는 중</button>
