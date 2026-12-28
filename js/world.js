@@ -126,8 +126,11 @@ export function buildWorld(data){
  path.forEach(b=>{if(b.o.lamp)lamps.push({b,name:b.o.lamp[0],tip:b.o.lamp[1],pos:b.stand.clone().applyMatrix4(b.m).add(V(0,.02,0)),h:b.top})});
  return{lib,prop,bodies,path,drops,lamps,ship,winds,grav,spireTop:last.top,top:goal.top,goal}
 }
-const _s=V();
-function place(b){b.m.compose(b.pos,b.q,_s.setScalar(b.s));b.inv.copy(b.m).invert();b.box.copy(b.p.box).applyMatrix4(b.m)}
+const _s=V(),_p=V();
+/* 2장: 세상을 통째로 돌리는 틀. 주인공은 늘 위가 +y 이고 물건들이 이 틀만큼 돌아가 있다 */
+let FR=null;export const setFrame=f=>{FR=f};
+export function place(b){if(FR){(b.wq===b.q||!b.wq)&&(b.wq=new T.Quaternion());b.wq.multiplyQuaternions(FR.q,b.q);_p.copy(b.pos).applyQuaternion(FR.q).add(FR.p);b.m.compose(_p,b.wq,_s.setScalar(b.s));b.inv.copy(b.m).invert();b.box.copy(b.p.box).applyMatrix4(b.m);return}
+ b.wq=b.q;b.m.compose(b.pos,b.q,_s.setScalar(b.s));b.inv.copy(b.m).invert();b.box.copy(b.p.box).applyMatrix4(b.m)}
 
 /* 움직이는 물건 */
 const _q=new T.Quaternion();
@@ -146,9 +149,9 @@ function moveBodies(W,S,dt){for(const b of W.bodies){const k=b.kind;if(!k||k==='
 
 /* 충돌 */
 const seg=new T.Line3(),sb=new T.Box3(),tp=V(),cp=V(),dv=V(),iq=new T.Quaternion(),cb=new T.Box3();
-function capsule(b,P,cbk){seg.start.set(P.x,P.y+PR,P.z).applyMatrix4(b.inv);seg.end.set(P.x,P.y+PH-PR,P.z).applyMatrix4(b.inv);const r=PR/b.s;iq.copy(b.q).invert();
+export function capsule(b,P,cbk){seg.start.set(P.x,P.y+PR,P.z).applyMatrix4(b.inv);seg.end.set(P.x,P.y+PH-PR,P.z).applyMatrix4(b.inv);const r=PR/b.s;iq.copy(b.wq).invert();
  const fit=()=>{sb.makeEmpty();sb.expandByPoint(seg.start);sb.expandByPoint(seg.end);sb.min.addScalar(-r);sb.max.addScalar(r)};fit();
- b.p.bvh.shapecast({intersectsBounds:x=>x.intersectsBox(sb),intersectsTriangle:t=>{const d=t.closestPointToSegment(seg,tp,cp);if(d>=r)return false;dv.subVectors(cp,tp);if(dv.lengthSq()<1e-9){t.getNormal(dv)}dv.normalize().applyQuaternion(b.q);const mv=cbk(dv,(r-d)*b.s,b);if(mv){mv.applyQuaternion(iq).multiplyScalar(1/b.s);seg.start.add(mv);seg.end.add(mv);fit()}return false}})}
+ b.p.bvh.shapecast({intersectsBounds:x=>x.intersectsBox(sb),intersectsTriangle:t=>{const d=t.closestPointToSegment(seg,tp,cp);if(d>=r)return false;dv.subVectors(cp,tp);if(dv.lengthSq()<1e-9){t.getNormal(dv)}dv.normalize().applyQuaternion(b.wq);const mv=cbk(dv,(r-d)*b.s,b);if(mv){mv.applyQuaternion(iq).multiplyScalar(1/b.s);seg.start.add(mv);seg.end.add(mv);fit()}return false}})}
 const mv=V();
 function near(b,P,e=0){return b.solid&&b.box.min.x<P.x+PR+e&&b.box.max.x>P.x-PR-e&&b.box.min.z<P.z+PR+e&&b.box.max.z>P.z-PR-e&&b.box.min.y<P.y+PH&&b.box.max.y>P.y-.05}
 function collide(W,S){const P=S.p,v=S.v;let g=null;S.wall=false;
@@ -156,13 +159,13 @@ function collide(W,S){const P=S.p,v=S.v;let g=null;S.wall=false;
   capsule(b,P,(n,d)=>{if(n.y>.5){const l=Math.min(d/n.y,.3);mv.set(0,l,0);P.y+=l;if(v.y<=.5)g=b;return mv}
    if(n.y<-.5){mv.copy(n).multiplyScalar(d);P.add(mv);if(v.y>0)v.y=0;return mv}
    if(b.kind==='lane')S.bump=b;const h=Math.hypot(n.x,n.z)||1;mv.set(n.x/h*d,0,n.z/h*d);P.add(mv);const into=v.x*n.x/h+v.z*n.z/h;if(into<0){v.x-=into*n.x/h;v.z-=into*n.z/h}if(into<-.2){S.wall=true}return mv})}
- const gh=groundH(P.x,P.z);if(P.y<=gh){P.y=gh;if(v.y<=0)g='sand'}
+ if(W.void)return g;const gh=groundH(P.x,P.z);if(P.y<=gh){P.y=gh;if(v.y<=0)g='sand'}
  return g}
 function free(W,P){let ok=true;for(const b of W.bodies)if(ok&&near(b,P))capsule(b,P,(n,d)=>{if(d>.07&&n.y<.5)ok=false;return null});return ok}
 const ry=new T.Ray(),lr=new T.Ray(),inv3=V();
 export function ray(W,o,d,len,skip){let best=null,D=len;ry.origin.copy(o);ry.direction.copy(d);
- for(const b of W.bodies){if(!b.solid||skip&&(b.kind==='lane'||b.name==='manta'))continue;const h=ry.intersectBox(b.box,inv3);if(!h&&!b.box.containsPoint(o))continue;if(h&&h.distanceTo(o)>D&&!b.box.containsPoint(o))continue;lr.copy(ry).applyMatrix4(b.inv);const k=lr.direction.length();lr.direction.divideScalar(k);const r=b.p.bvh.raycastFirst(lr,T.DoubleSide);if(r&&r.distance*b.s<D){D=r.distance*b.s;best={d:D,b,vi:r.face.a,ny:dv.copy(r.face.normal).applyQuaternion(b.q).y}}}
- if(d.y<-.99){const g=o.y-groundH(o.x,o.z);if(g>=0&&g<D)best={d:g,b:'sand',ny:1}}
+ for(const b of W.bodies){if(!b.solid||skip&&(b.kind==='lane'||b.name==='manta'))continue;const h=ry.intersectBox(b.box,inv3);if(!h&&!b.box.containsPoint(o))continue;if(h&&h.distanceTo(o)>D&&!b.box.containsPoint(o))continue;lr.copy(ry).applyMatrix4(b.inv);const k=lr.direction.length();lr.direction.divideScalar(k);const r=b.p.bvh.raycastFirst(lr,T.DoubleSide);if(r&&r.distance*b.s<D){D=r.distance*b.s;best={d:D,b,vi:r.face.a,ny:dv.copy(r.face.normal).applyQuaternion(b.wq).y}}}
+ if(d.y<-.99&&!W.void){const g=o.y-groundH(o.x,o.z);if(g>=0&&g<D)best={d:g,b:'sand',ny:1}}
  if(best)best.y=o.y+d.y*best.d;return best}
 /* 물건 속에 들어가 있는지: 여섯 방향으로 쏴서 대부분 안쪽 면이 보이면 속이에요 */
 const AX=[V(1,.013,.021),V(-1,.017,-.011),V(.012,1,.019),V(-.014,-1,.016),V(.018,-.012,1),V(-.011,.019,-1)].map(v=>v.normalize()),ic=V(),ir=new T.Ray();
@@ -182,12 +185,12 @@ export function surface(W,S){if(S.g==='sand')return'sand';const h=down(W,S.p.x,S
 export function newState(W,hard){const s={hard,p:V(),v:V(),g:null,t:0,clock:0,cp:0,face:0,coy:0,buf:0,cut:false,peak:0,max:0,falls:0,climb:null,wall:false,wt:0,air:0,done:false,ev:[],drops:W.drops.map(()=>false)};spawn(W,s);return s}
 /* 하늘 구역에서는 중력이 약해요 */
 export const gravAt=(W,y)=>W.grav&&y>W.grav.y?GRAV*W.grav.k:GRAV;
-export function spawn(W,S){S.fl=0;S.fly=0;S.lt=0;const L=W.lamps[S.cp];S.p.copy(L.pos);S.v.set(0,0,0);S.g=L.b||'sand';S.climb=null;S.peak=S.p.y;S.air=0;const nx=L.b?W.path[L.b.path+1]:W.path[0];S.face=Math.atan2(nx.home.x-S.p.x,nx.home.z-S.p.z);for(const b of W.bodies)if(b.kind==='fall'){b.ft=0;b.solid=true;b.pos.copy(b.home);place(b)}else if(b.kind==='ride'&&S.g!==b){b.u=0;b.pos.copy(b.A);place(b)}}
+export function spawn(W,S){if(W.void)return W.spawn(W,S);setFrame(null);S.fl=0;S.fly=0;S.lt=0;const L=W.lamps[S.cp];S.p.copy(L.pos);S.v.set(0,0,0);S.g=L.b||'sand';S.climb=null;S.peak=S.p.y;S.air=0;const nx=L.b?W.path[L.b.path+1]:W.path[0];S.face=Math.atan2(nx.home.x-S.p.x,nx.home.z-S.p.z);for(const b of W.bodies)if(b.kind==='fall'){b.ft=0;b.solid=true;b.pos.copy(b.home);place(b)}else if(b.kind==='ride'&&S.g!==b){b.u=0;b.pos.copy(b.A);place(b)}}
 
 /* 1/120초 한 걸음. I={x,z: 세계 기준 방향(길이 0~1), j: 점프 누름, jp: 방금 누름} */
 const to=V();
 export function step(W,S,I,dt){
- S.t+=dt;if(!S.done)S.clock+=dt;moveBodies(W,S,dt);const P=S.p,v=S.v,len=Math.min(1,Math.hypot(I.x,I.z));
+ S.t+=dt;if(!S.done)S.clock+=dt;if(W.void)W.pre(W,S,dt);moveBodies(W,S,dt);if(W.void&&W.mid(W,S,I,dt))return;const P=S.p,v=S.v,len=Math.min(1,Math.hypot(I.x,I.z));
  if(S.g&&S.g!=='sand'&&S.g.kind&&S.g.kind!=='bounce'&&S.g.kind!=='launch')P.applyMatrix4(S.g.old).applyMatrix4(S.g.m);
  if(len>.1){const a=Math.atan2(I.x,I.z),d=Math.atan2(Math.sin(a-S.face),Math.cos(a-S.face));S.face+=d*Math.min(1,dt*14)}
  S.buf=I.jp?.14:S.buf-dt;
@@ -212,10 +215,10 @@ export function step(W,S,I,dt){
  after(W,S)}
 function land(W,S,b,hit){const drop=S.peak-S.p.y;
  if(b.kind==='bounce'&&hit>1.5){S.v.y=b.o.b;S.bounce=true;S.cut=false;S.ev.push(['bounce',b]);S.peak=S.p.y;return}
- if(drop>7*GRAV/gravAt(W,S.p.y)){S.falls++;S.ev.push(['fall',drop])}else if(hit>2)S.ev.push(['land',hit,b]);
+ if(!W.void&&drop>7*GRAV/gravAt(W,S.p.y)){S.falls++;S.ev.push(['fall',drop])}else if(hit>2)S.ev.push(['land',hit,b]);
  if(b.kind==='fall'&&!b.ft){b.ft=1e-6;S.ev.push(['creak',b])}
  for(let i=S.cp+1;i<W.lamps.length;i++)if(W.lamps[i].b===b){S.cp=i;S.ev.push(['lamp',W.lamps[i]])}
  if((b===W.goal||b===W.ship)&&!S.done){S.done=true;S.ev.push(['goal'])}}
-function after(W,S){const P=S.p;if((S.ck=(S.ck|0)+1)%8===0&&!S.climb)eject(W,S);S.max=Math.max(S.max,P.y);W.drops.forEach((d,i)=>{if(!S.drops[i]&&Math.hypot(d.x-P.x,d.z-P.z)<.85&&Math.abs(d.y-P.y-.75)<1.1){S.drops[i]=true;S.ev.push(['drop',d])}});
+function after(W,S){const P=S.p;if((S.ck=(S.ck|0)+1)%8===0&&!S.climb)eject(W,S);if(W.void)return W.post(W,S);S.max=Math.max(S.max,P.y);W.drops.forEach((d,i)=>{if(!S.drops[i]&&Math.hypot(d.x-P.x,d.z-P.z)<.85&&Math.abs(d.y-P.y-.75)<1.1){S.drops[i]=true;S.ev.push(['drop',d])}});
  const r=Math.hypot(P.x,P.z);if(r>200){P.x*=200/r;P.z*=200/r}
  if(!S.hard&&!S.done&&S.cp&&P.y<W.lamps[S.cp].h-9){S.falls++;spawn(W,S);S.ev.push(['back'])}}

@@ -1,7 +1,7 @@
 /* 소리: 배경음악(세 겹을 상황에 맞게 섞기)과 재질별 효과음 */
 const raw={};let A=null,out,mus,mlp,fx,echo,noise,spr=null,map=null,off=0,stems=null,vm=.7,vs=.9,mute=false,wind,flap,last={},duck=0;
 const LOOP=96,LEAD=.25; // 음악 한 바퀴 길이(초), 파일 앞쪽 여유
-const SRC={m0:'data/m0.mp3',m1:'data/m1.mp3',m2:'data/m2.mp3',m3:'data/m3.mp3',sfx:'data/sfx.mp3'};
+const SRC={m0:'data/m0.mp3',m1:'data/m1.mp3',m2:'data/m2.mp3',m3:'data/m3.mp3',m4:'data/m4.mp3',sfx:'data/sfx.mp3'};
 /* 게임을 여는 동안 미리 받아 두기 */
 export function preload(){fetch('data/sfx.json').then(r=>r.json()).then(j=>map=j).catch(()=>{});for(const k in SRC)raw[k]=fetch(SRC[k]).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>null)}
 /* 첫 터치 뒤에만 소리를 켤 수 있어요 */
@@ -15,6 +15,9 @@ export function start(){if(A){if(A.state!=='running')A.resume?.();return}try{A=n
  const dec=async k=>{const b=await raw[k];raw[k]=null;return b?A.decodeAudioData(b):null};
  dec('sfx').then(b=>{if(!b)return;const x=b.getChannelData(0);let m=0,i0=0;for(let i=0;i<b.sampleRate*.18;i++)if(Math.abs(x[i])>m){m=Math.abs(x[i]);i0=i}off=i0/b.sampleRate-.05;spr=b}).catch(()=>{});
  (async()=>{const bs=[];for(const k of['m0','m1','m2','m3'])bs.push(await dec(k).catch(()=>null));if(!bs[0])return;const t=A.currentTime+.08;stems=bs.map(b=>{const v=g(0);v.connect(mlp);if(!b)return v;const s=A.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=LEAD;s.loopEnd=LEAD+LOOP;s.connect(v);s.start(t,LEAD);return v})})()}
+/* 2장 음악: 처음 들어갈 때 풀고, 멈춘 시간에서는 음악도 같이 느려져요 */
+let two=null,twoB=null,twoOn=false;function chap2(on,tf){if(on&&!twoB){twoB=1;(async()=>{const b=raw.m4&&await raw.m4;raw.m4=null;if(!b)return;const d=await A.decodeAudioData(b),v=A.createGain(),s=A.createBufferSource();v.gain.value=0;s.buffer=d;s.loop=true;s.loopStart=LEAD;s.loopEnd=LEAD+48;s.connect(v).connect(mlp);s.start(0,LEAD);two={v,s}})().catch(()=>{})}
+ if(two){two.s.playbackRate.setTargetAtTime(.25+.75*tf,A.currentTime,.12);return true}return on}
 export const suspend=()=>A?.suspend?.(),resume=()=>A?.resume?.(),ready=()=>({ctx:A?.state,sfx:!!spr,music:!!stems,off});
 export function volume(m,s,q){vm=m;vs=s;mute=q;if(!A)return;const t=A.currentTime;mus.gain.setTargetAtTime(vm*1.4,t,.05);fx.gain.setTargetAtTime(vs,t,.05);out.gain.setTargetAtTime(mute?0:1,t,.03)}
 /* 녹음 효과음 하나 재생. 같은 소리가 연달아 나오지 않게 골라요 */
@@ -28,9 +31,10 @@ let gate=0,own=null,ownU='',ownG=null;
 export function custom(f){if(own){own.pause();URL.revokeObjectURL(ownU);own=null;ownG?.disconnect();ownG=null}if(!f)return;ownU=URL.createObjectURL(f);own=new Audio(ownU);own.loop=true;hook()}
 function hook(){if(!own||!A||ownG)return;try{const s=A.createMediaElementSource(own);ownG=A.createGain();ownG.gain.value=0;s.connect(ownG).connect(mlp);own.play().catch(()=>{})}catch{}}
 const DARK=[0,0,1,1,0,0,1,1,0,1,0]; // 구역마다 어떤 곡을 틀지: 0 우드 곡, 1 허밍 곡
-export function update(dt,{mode,k=0,vy=0,sp=0,air=false,done=false,gust=false,zone=0}){if(!A||A.state!=='running')return;duck=Math.max(0,duck-dt);if((gate-=dt)>0)return;gate=.05;const t=A.currentTime,play=mode==='play',fall=play&&air?Math.max(0,Math.min(1,(-vy-8)/15)):0,s=k*k*(3-2*k);
+export function update(dt,{mode,k=0,vy=0,sp=0,air=false,done=false,gust=false,zone=0,ch2=false,tf=1}){if(!A||A.state!=='running')return;duck=Math.max(0,duck-dt);if((gate-=dt)>0)return;gate=.05;const t=A.currentTime,play=mode==='play',fall=play&&air?Math.max(0,Math.min(1,(-vy-8)/15)):0,s=k*k*(3-2*k);
  if(own){hook();if(own.paused)own.play().catch(()=>{});ownG?.gain.setTargetAtTime((mode==='pause'?.4:.8)*(1-.5*fall)*(duck>0?.45:1),t,fall||duck?.12:.6)}
- if(stems){const d=mode==='title'||mode==='end'||done?0:DARK[zone]||0,G=own?[0,0,0,0]:mode==='title'?[.95,.62,0,0]:mode==='end'||done?[1,1,.55,0]:d?[0,0,0,1.25]:[.92,.80,.35+.57*s,0],p=mode==='pause'?.5:1;stems.forEach((g,i)=>g.gain.setTargetAtTime(G[i]*p*(1-.5*fall)*(duck>0?.45:1),t,fall||duck?.12:1.3))}
+ chap2(ch2,tf);if(two)two.v.gain.setTargetAtTime(ch2&&!own&&!done&&mode!=='title'?(mode==='pause'?.5:1.05)*(duck>0?.45:1):0,t,.5);
+ if(stems){const d=mode==='title'||mode==='end'||done?0:DARK[zone]||0,G=own||ch2&&two&&!done?[0,0,0,0]:mode==='title'?[.95,.62,0,0]:mode==='end'||done?[1,1,.55,0]:d?[0,0,0,1.25]:[.92,.80,.35+.57*s,0],p=mode==='pause'?.5:1;stems.forEach((g,i)=>g.gain.setTargetAtTime(G[i]*p*(1-.5*fall)*(duck>0?.45:1),t,fall||duck?.12:1.3))}
  mlp.frequency.setTargetAtTime(mode==='pause'?700:fall>.05?Math.max(320,9000*Math.pow(1-fall,3)):duck>0?420:18000,t,fall||duck?.10:.55);
  wind.v.gain.setTargetAtTime(play||mode==='title'?.09+.16*k+fall*.70+(gust?.34:0)+(air?.05:0):.03,t,fall?.09:.4);wind.b.frequency.setTargetAtTime(300+260*k+fall*1000+(gust?420:0)+70*Math.sin(t*.7),t,.2);
  flap.v.gain.setTargetAtTime(play?fall*.65+(gust?.30:0)+(sp>4&&!air?.05:0)+(air?.07:0):0,t,.08);flap.o.frequency.setTargetAtTime(9+fall*8,t,.1)}

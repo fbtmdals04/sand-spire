@@ -4,7 +4,7 @@ service cloud.firestore {
     match /{mode}/{uid} {
       function ok() {
         let d = request.resource.data;
-        return mode in ['soft', 'hard']
+        return mode in ['soft', 'hard', 'soft2', 'hard2']
           && request.auth != null && request.auth.uid == uid
           && d.keys().hasOnly(['name','rank','time','falls','drops','height','done','at'])
           && d.keys().hasAll(['name','rank','time','falls','drops','height','done','at'])
@@ -14,9 +14,9 @@ service cloud.firestore {
           && d.drops is int && d.drops >= 0 && d.drops <= 17
           && d.height is number && d.height >= 0 && d.height <= 270
           && d.done is bool && d.at == request.time
-          && (d.done ? (d.time >= 120 && d.rank == d.time) : d.rank == 1000000 - d.height);
+          && (d.done ? (d.time >= (mode in ['soft2', 'hard2'] ? 90 : 120) && d.rank == d.time) : d.rank == 1000000 - d.height);
       }
-      allow read: if mode in ['soft', 'hard'];
+      allow read: if mode in ['soft', 'hard', 'soft2', 'hard2'];
       allow create: if ok();
       allow update: if ok() && request.resource.data.rank <= resource.data.rank;
     }
