@@ -1,4 +1,4 @@
-/* 온라인 순위표: Firestore REST 만 쓴다. 한 사람은 순한맛/매운맛마다 한 줄, 더 좋은 기록일 때만 바뀐다. */
+/* 온라인 순위표: Firestore REST 만 쓴다. 한 사람은 장마다 한 줄(hard, hard2). soft 는 예전 순한맛 기록, 더 좋은 기록일 때만 바뀐다. */
 import {FB} from './config.js';
 const E=FB.emu,ID=(E?`http://${E.auth}/identitytoolkit.googleapis.com`:'https://identitytoolkit.googleapis.com')+'/v1/accounts:signUp?key='+FB.key,
  TK=(E?`http://${E.auth}/securetoken.googleapis.com`:'https://securetoken.googleapis.com')+'/v1/token?key='+FB.key,
@@ -7,7 +7,7 @@ const $=i=>document.getElementById(i),load=(k,d)=>{try{return JSON.parse(localSt
 export const on=!!(FB.key&&FB.project);
 const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),SPACE=/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
 export const clean=s=>String(s).replace(SPACE,'').replace(/\s+/g,' ').trim().slice(0,12).trim();
-let name=load('name',''),who=load('who',null),tok=null,tokT=0,busy=null,mode='soft',ch='',back=null,seq=0;
+let name=load('name',''),who=load('who',null),tok=null,tokT=0,busy=null,mode='hard',ch='',back=null,seq=0;
 async function call(u,o={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{...o,signal:c.signal}),j=await r.json().catch(()=>null);if(!r.ok){const e=Error('http '+r.status);e.status=r.status;throw e}return j}finally{clearTimeout(t)}}
 async function token(){if(tok&&Date.now()<tokT)return tok;let j;if(who?.r)try{j=await call(TK,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(who.r)});j={idToken:j.id_token,refreshToken:j.refresh_token,localId:j.user_id,expiresIn:j.expires_in}}catch(e){if(e.status!==400)throw e}
  j??=await call(ID,{method:'POST',headers:{'content-type':'application/json'},body:'{"returnSecureToken":true}'});who={id:j.localId,r:j.refreshToken};save('who',who);tok=j.idToken;tokT=Date.now()+(+j.expiresIn-120)*1000;return tok}
@@ -23,9 +23,9 @@ async function top(m){const o={method:'POST',headers:{'content-type':'applicatio
 async function mine(m){if(!who)return null;let d;try{d=un(await call(DB+'/'+m+'/'+who.id))}catch(e){if(e.status===404)return null;throw e}
  const r=await call(DB+':runAggregationQuery',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({structuredAggregationQuery:{aggregations:[{alias:'n',count:{}}],structuredQuery:{from:[{collectionId:m}],where:{fieldFilter:{field:{fieldPath:'rank'},op:'LESS_THAN',value:val(d.rank)}}}}})});d.no=+r[0].result.aggregateFields.n.integerValue+1;return d}
 const row=(d,n)=>{const l=document.createElement('li'),a=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};if(d.id===who?.id)l.className='me';const c=a('span','','who');c.append(a('b',d.name),a('small',`추락 ${d.falls}번, 물방울 ${d.drops}개`));l.append(a('i',n),c,a('strong',d.done?mmss(d.time):Math.round(d.height)+(ch?'%':'m')));return l};
-async function show(m=mode,c=ch){mode=m;ch=c;$('rc1').setAttribute('aria-pressed',!ch);$('rc2').setAttribute('aria-pressed',!!ch);const k=++seq,L=$('rlist'),M=$('rmsg');for(const x of['soft','hard'])$('r'+x).setAttribute('aria-pressed',x===m);L.replaceChildren();M.hidden=false;M.textContent='순위를 불러오는 중이에요';$('rname').hidden=!!name;$('rchg').hidden=!name;$('rchg').textContent='닉네임: '+name;
+async function show(m=mode,c=ch){mode=m;ch=c;$('rc1').setAttribute('aria-pressed',!ch);$('rc2').setAttribute('aria-pressed',!!ch);const k=++seq,L=$('rlist'),M=$('rmsg');L.replaceChildren();M.hidden=false;M.textContent='순위를 불러오는 중이에요';$('rname').hidden=!!name;$('rchg').hidden=!name;$('rchg').textContent='닉네임: '+name;
  if(name)await flush();try{const[t,me]=await Promise.all([top(m+c),mine(m+c)]);if(k!==seq)return;L.replaceChildren(...t.map((d,i)=>row(d,i+1)));if(me&&!t.some(d=>d.id===me.id))L.append(row(me,me.no));M.hidden=!!t.length;M.textContent='아직 기록이 없어요. 첫 번째로 이름을 올려 보세요!';L.querySelector('.me')?.scrollIntoView({block:'nearest'})}catch(e){if(k===seq)M.textContent=c&&e.status===403?'2장 순위표는 곧 열려요. 기록은 이 기기에 간직했다가 열리면 올릴게요.':'순위를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'}}
-export function open(hard,c2){back=document.activeElement;$('rank').hidden=false;$('rin').value=name;show(hard?'hard':'soft',c2?'2':'')}
+export function open(c2){back=document.activeElement;$('rank').hidden=false;$('rin').value=name;show('hard',c2?'2':'')}
 export const close=()=>{seq++;$('rank').hidden=true;back?.focus?.()};
-if(on){for(const m of['soft','hard'])$('r'+m).onclick=()=>show(m);$('rc1').onclick=()=>show(mode,'');$('rc2').onclick=()=>show(mode,'2');$('rback').onclick=close;$('rchg').onclick=()=>{$('rname').hidden=false;$('rchg').hidden=true;$('rin').focus()};
+if(on){$('rc1').onclick=()=>show(mode,'');$('rc2').onclick=()=>show(mode,'2');$('rback').onclick=close;$('rchg').onclick=()=>{$('rname').hidden=false;$('rchg').hidden=true;$('rin').focus()};
  $('rname').onsubmit=e=>{e.preventDefault();const n=clean($('rin').value);if(!n){$('rin').focus();return}if(n!==name){name=n;save('name',n);const s=load('sent',{}),p=load('pend',{});save('pend',{...s,...p})}$('rin').blur();show()};for(const n of['keydown','keyup'])$('rank').addEventListener(n,e=>{e.stopPropagation();if(n==='keydown'&&e.key==='Escape')close()});addEventListener('online',flush);flush()}
