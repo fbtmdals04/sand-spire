@@ -4,7 +4,7 @@ import * as T from './three.bundle.js';
 import {place,setFrame,capsule,PR,PH} from './world.js';import {RUN} from './level.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),UP=V(0,1,0),sm=t=>t*t*(3-2*t),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const DELAY=4,TURN=.55; // 분신이 늦게 따라오는 시간, 세상이 도는 데 걸리는 시간(초)
-const KIND={ivory:0,pad:1,laser:2,plate:3,dark:4,door:5,goal:6,lamp:7,move:8,echo:9};
+const KIND={ivory:0,pad:1,laser:2,high:2.3,plate:3,dark:4,door:5,goal:6,lamp:7,move:8,echo:9};
 const geoOf=(w,t,l,k)=>{const g=new T.BoxGeometry(w,t,l).translate(0,-t/2,0),n=g.attributes.position.count,H=[],M=[];for(let i=0;i<n;i++){H.push(w/2,t/2,l/2,KIND[k]);M.push(1,1)}g.setAttribute('aH',new T.Float32BufferAttribute(H,4));g.setAttribute('aM',new T.Float32BufferAttribute(M,2));g.translate(0,0,0);return g};
 const wrap=(g,s)=>{const cg=new T.BufferGeometry();cg.setAttribute('position',g.attributes.position);cg.setIndex(g.index.clone());const bvh=new T.MeshBVH(cg,{maxLeafTris:6});g.computeBoundingBox();return{geo:g,bvh,size:s,box:g.boundingBox.clone()}};
 
@@ -13,14 +13,14 @@ export function buildWorld2(){
  let p=V(),f=V(0,0,1),u=V(0,1,0),zone=0,nextLamp=null;
  const right=()=>V().crossVectors(u,f),quat=()=>new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right(),u,f));
  const at=(a,b,c)=>p.clone().addScaledVector(f,a).addScaledVector(u,b).addScaledVector(right(),c);
- function add(name,w,t,l,pos,o={}){const P=wrap(geoOf(w,t,l,name),[w,t,l]),q=quat(),b={name,p:P,s:1,o,pos:pos.clone(),home:pos.clone(),q,q0:q.clone(),m:new T.Matrix4(),inv:new T.Matrix4(),old:new T.Matrix4(),box:new T.Box3(),solid:true,ax:right(),up:u.clone(),fw:f.clone(),rt:right(),stand:V(0,0,0),zone,dim:[w,t,l]};if(o.mot||o.door||o.kill)b.kind='x2';place(b);b.old.copy(b.inv);bodies.push(b);if(o.kill){b.solid=false;kills.push(b)}return b}
+ function add(name,w,t,l,pos,o={}){const P=wrap(geoOf(w,t,l,o.hi?'high':name),[w,t,l]),q=quat(),b={name,p:P,s:1,o,pos:pos.clone(),home:pos.clone(),q,q0:q.clone(),m:new T.Matrix4(),inv:new T.Matrix4(),old:new T.Matrix4(),box:new T.Box3(),solid:true,ax:right(),up:u.clone(),fw:f.clone(),rt:right(),stand:V(0,0,0),zone,dim:[w,t,l]};if(o.mot||o.door||o.kill)b.kind='x2';place(b);b.old.copy(b.inv);bodies.push(b);if(o.kill){b.solid=false;kills.push(b)}return b}
  /* 길 위의 발판: l 길이, w 너비, gap 틈, up 높이차, side 옆으로 */
  function S(l,w,o={}){p=at(o.gap||0,o.up||0,o.side||0);const b=add(o.k||(o.mot?'move':'ivory'),w,o.t||.5,l,at(l/2,0,0),o);b.path=path.length;path.push(b);
   if(nextLamp){lamps.push({b,name:nextLamp[0],tip:nextLamp[1],pos:b.home.clone(),up:u.clone(),fw:f.clone(),h:0});nextLamp=null}
   if(o.drop)drops.push(b.home.clone().addScaledVector(u,o.drop[1]).addScaledVector(f,o.drop[0]).addScaledVector(right(),o.drop[2]||0));
   if(o.lasers)for(const L of o.lasers)laser(b,L);p=at(l,0,0);return b}
  /* 빨간 빛: spin 은 가운데서 돌고, sweep 은 앞뒤로 오간다. 시간의 영향을 받는다 */
- function laser(b,L){const c=b.home.clone().addScaledVector(u,L.h||.5).addScaledVector(f,L.z||0);add('laser',L.spin?.14:L.len,.14,L.spin?L.len:.14,c,{kill:1,mot:L.spin?{spin:L.spin,ph:L.ph||0}:{ax:'fw',a:L.a,t:L.t,ph:L.ph||0}})}
+ function laser(b,L){const c=b.home.clone().addScaledVector(u,L.h||.5).addScaledVector(f,L.z||0);add('laser',L.spin?.14:L.len,.14,L.spin?L.len:.14,c,{kill:1,hi:L.h>1,mot:L.spin?{spin:L.spin,ph:L.ph||0}:{ax:'fw',a:L.a,t:L.t,ph:L.ph||0}})}
  /* 벽으로: 바닥 끝의 화살표를 밟으면 앞의 벽이 바닥이 된다 */
  function wall(w=2.4,o={}){const b=S(1.7,w,{...o,k:'pad'});b.turn=f.clone().negate();const nu=f.clone().negate();f=u.clone();u=nu;return b}
  /* 천장으로: 발판을 밟으면 위아래가 뒤집힌다. h 위에 천장이 있다 */
@@ -38,14 +38,14 @@ export function buildWorld2(){
  S(4,2);S(1.2,1.2,{gap:3,up:1});S(6,.55,{gap:2.6,up:.4,drop:[0,1.1]});S(1.2,1.2,{gap:1.4,up:2.6});ceil(6,2,{gap:2.6});
  S(5,2.6);S(1.3,1.3,{gap:3.2,up:.6});
  /* ── 2. 멈춘 시간 ── */
- Z('멈춘 시간','내가 움직일 때만 시간이 흘러요. 빨간 빛은 닿으면 안 돼요');
+ Z('멈춘 시간','내가 움직일 때만 시간이 흘러요. 빨간 빛은 뛰어넘고, 노란 빛은 뛰지 말고 밑으로 지나가세요');
  S(5,5,{gap:1.8,up:.5});
  S(8,6,{gap:1.6,lasers:[{len:6.6,spin:4.6}]});
  S(2.2,2.2,{gap:2.6,up:.5,mot:{ax:'rt',a:2.6,t:4}});S(2.2,2.2,{gap:1.9,up:.7,mot:{ax:'rt',a:2.6,t:4,ph:.5}});
- S(9,3.4,{gap:1.8,lasers:[{len:3.6,a:3.6,t:3.2},{len:3.6,a:3.6,t:3.2,ph:.5,h:1.5}],drop:[0,1.3]});
- wall(2.4);S(9,6,{lasers:[{len:7,spin:3.6,z:1},{len:7,spin:-5.2,z:1,h:1.7}]});
+ S(9,3.4,{gap:1.8,lasers:[{len:3.6,a:3.2,t:4.8},{len:3.6,a:3.2,t:4.8,ph:.5,h:1.95}],drop:[0,1.3]});
+ wall(2.4);S(9,6,{lasers:[{len:7,spin:5.6,z:1},{len:7,spin:-7.4,z:1,h:1.95}]});
  S(2,2,{gap:2.6,up:.8,mot:{ax:'up',a:1.4,t:3.4}});S(2,2,{gap:2.2,up:1,mot:{ax:'rt',a:2.6,t:3.6}});S(2,2,{gap:2.6,up:.8,mot:{ax:'fw',a:1.2,t:3}});
- S(10,2.2,{gap:2.4,lasers:[{len:2.4,a:4,t:3},{len:2.4,a:4,t:3,ph:.33},{len:2.4,a:4,t:3,ph:.66}]});ceil(5.4,2.2);
+ S(10,2.2,{gap:2.4,lasers:[{len:2.4,a:3.2,t:4.8},{len:2.4,a:3.2,t:4.8,ph:.5,h:1.95}]});ceil(5.4,2.2);
  S(3,3);
  /* ── 3. 어제의 나 ── */
  Z('어제의 나','4초 전의 내가 따라와요. 그 머리를 밟고 올라가세요');

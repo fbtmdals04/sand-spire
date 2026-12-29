@@ -17,7 +17,7 @@ void main(){vec3 a=abs(n),q=h.xyz-abs(c);float e=a.y>.5?min(q.x,q.z):a.x>.5?min(
  if(k>3.5&&k<4.5){b=mix(vec3(.20,.17,.24),vec3(.10,.08,.14),nz);float cr=smoothstep(.03,.0,abs(texture2D(tN,p*.16+h.xz).r-.5));em+=vec3(1.,.36,.10)*cr*(.55+.45*sin(time*3.+nz*9.));line=vec3(1.,.42,.16);}
  if(k>7.5&&k<8.5){line=vec3(.35,.95,1.);}
  if(k>.5&&k<1.5){line=vec3(.45,1.,.85);if(top){float z=c.z*1.5-time*1.7+abs(c.x)*1.1,ch=smoothstep(.30,.42,abs(fract(z)-.5)*1.)*smoothstep(.0,.25,e-.12);em+=vec3(.25,1.,.8)*ch*.85;b*=.45;}}
- if(k>1.5&&k<2.5){vec3 r=mix(vec3(1.,.10,.16),vec3(1.,.85,.8),pow(max(dot(N,v),0.),1.5));gl_FragColor=vec4(vign(mix(r,r*vec3(.8,.85,1.1),fr*.4)),1.);return;}
+ if(k>1.5&&k<2.5){vec3 r=mix(k>2.2?vec3(1.,.72,.05):vec3(1.,.10,.16),k>2.2?vec3(1.,.98,.75):vec3(1.,.85,.8),pow(max(dot(N,v),0.),1.5));gl_FragColor=vec4(vign(mix(r,r*vec3(.8,.85,1.1),fr*.4)),1.);return;}
  if(k>2.5&&k<3.5){vec3 o=mix(vec3(1.,.55,.15),vec3(.35,1.,.75),on);line=o;b=o*.35;if(top)em+=o*(.35+.5*on)*smoothstep(.45,.4,length(c.xz)*.75);}
  if(k>4.5&&k<5.5){vec3 o=vec3(.35,1.,.85);float s=.5+.5*sin(c.z*5.-time*4.);b=o*.45;em+=o*.22*s;line=o;}
  if(k>5.5&&k<6.5&&top){float r=length(c.xz);em+=gold*(smoothstep(.06,.0,abs(fract(r*.7-time*.25)-.5)-.02)*.6)*smoothstep(4.6,1.,r);}
