@@ -93,7 +93,7 @@ function events(){for(const e of S.ev){const k=typeof e==='string'?e:e[0],v=e[1]
  if(k==='crack'){sfx('crack',1);puff(v.pos,10,3,'#a8927a',.18,2)}
  if(k==='drop'){sfx('drop',1);beep(1174.7,1174.7,.5,.07,'sine',0,true);beep(1480,1480,.7,.06,'sine',.09,true);puff(v,10,3,'#5ff0dc',.09)}
  if(k==='lamp'){sfx('lamp',1);[293.7,440,587.3,880].forEach((f,i)=>beep(f,f,1.1,.09,'triangle',.06+i*.11,true));toast(v.name,v.tip,W.void?5200:2600);if(W.void){if(S.cp>far2){far2=S.cp;save('far2',far2)}}else if(S.cp>far){far=S.cp;save('far',far)}store();post(false)}
- if(k==='back'){if(v==='laser'){sfx('fall',.6,1.3);beep(1400,200,.35,.14,'sawtooth')}$('fade').style.transition='none';$('fade').style.opacity=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fade').style.transition='';$('fade').style.opacity=0}));yaw=S.face;camT.copy(S.p);dist=3;hero.reset();whoosh(1400,250,.6,.5);Snd.stun(.7)}
+ if(k==='back'){if(v==='laser'){sfx('fall',.6,1.3);beep(1400,200,.35,.14,'sawtooth')}$('fade').style.transition='none';$('fade').style.opacity=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fade').style.transition='';$('fade').style.opacity=0}));yaw=S.face;camT.copy(S.p);dist=3;hero.reset();whoosh(1400,250,.6,.5);Snd.stun(.7);if(W.void&&S.hard&&!S.prac)toast('처음부터 다시','등불까지 가도 죽으면 맨 처음이에요',2200);store()}
  if(k==='goal'){sfx('lamp',1.1);[293.7,440,587.3,659.3,880,1174.7].forEach((f,i)=>beep(f,f,1.8,.10,'triangle',i*.16,true));save(rk(),null);setTimeout(finish,3200)}
  }S.ev.length=0}
 const MAPV=3,store=()=>{if(S&&!S.done&&S.clock>3)save(rk(),{prog:S.prog,v:MAPV,hard:S.hard,cp:S.cp,p:S.p.toArray(),g:!!S.g,clock:S.clock,t:S.t,falls:S.falls,max:S.max,drops:S.drops,fl:S.fl,pt:S.pt,kt:S.kt,prac:!!S.prac})};

@@ -121,7 +121,7 @@ function mid(W,S,I,dt){
  // 무너지는 길
  if(Z===4&&!S.done){const c=W.lamps[S.cp].b.path;if(!S.chase){if(S.g&&S.g.path>c){S.chase=1e-6;S.ev.push(['chase'])}}else S.chase+=dt;W.front=S.chase?c-1.6+S.chase*(W.rate||(S.hard?.68:.58)):-1;for(let i=c;i<W.N;i++){const b=W.path[i];if(!b.ft&&W.front>=i){b.ft=1e-6;S.ev.push(['crumble',b])}if(b.ft>0){b.ft+=dt;const k=b.ft-.35;if(k>0){b.solid=k<.12;b.pos.copy(b.home).addScaledVector(b.up,-7*k*k)}place(b)}}}else W.front=-1;
  return false}
-function die(W,S,why){S.falls++;if(S.hard&&S.cp)S.cp--;spawn2(W,S);S.ev.push(['back',why])}
+function die(W,S,why){S.falls++;if(S.hard&&!S.prac){S.cp=0;S.prog=0}/* 죽으면 맨 처음부터. 개발자 버전의 골라 시작한 판만 마지막 등불에서 */spawn2(W,S);S.ev.push(['back',why])}
 function post(W,S){if(S.g){S.base=S.p.y;if(S.g.path!=null){S.prog=Math.max(S.prog,S.g.path);S.max=Math.max(S.max,S.prog/W.N*100)}}else S.base=Math.max(S.base,S.climb?S.p.y:-1e9);
  loc(S,S.p,_v);_v.addScaledVector(_w.set(0,.75,0).applyQuaternion(_q.copy(S.F.q).invert()),1);W.drops.forEach((d,i)=>{if(!S.drops[i]&&d.distanceTo(_v)<1.15){S.drops[i]=true;S.ev.push(['drop',S.p.clone().setY(S.p.y+.8)])}});
  if(!S.done&&S.p.y<S.base-(S.ring?17:13))die(W,S,'fall')}
