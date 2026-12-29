@@ -1,4 +1,4 @@
-/* 2장 "뒤집힌 별": 중력이 도는 세계. 맵은 아래 build 안에서 거북이처럼 걸어가며 짓는다.
+/* 2장 "우주승탑": 중력이 도는 세계. 맵은 아래 build 안에서 거북이처럼 걸어가며 짓는다.
    모든 자리는 '별의 좌표'로 적어 두고, 화면과 물리에서는 틀 F 를 곱해 주인공의 발밑이 늘 아래가 되게 한다. */
 import * as T from './three.bundle.js';
 import {place,setFrame,capsule,PR,PH} from './world.js';import {RUN} from './level.js';

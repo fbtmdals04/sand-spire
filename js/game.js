@@ -12,7 +12,7 @@ const dev=/[?&](dev|zone)\b/.test(location.search);
 const hard=true;/* 난이도는 하나: 떨어지면 떨어진 대로. 예전에 순한맛으로 저장한 판만 그 규칙으로 이어진다 */
 let best=load('best4',{}),far=Math.max(load('far',0),load('best3',null)?7:0),wzOn=false,zq=far&&save('far',far),muted=load('mute',false),mode='title',touch=matchMedia('(any-pointer:coarse)').matches;
 let W,S,ready=false,time=0;
-/* 장(챕터): 1 모래첨탑, 2 뒤집힌 별 */
+/* 장(챕터): 1 모래승탑, 2 우주승탑 */
 let chap=load('chap',1),far2=load('far2',0),best2=load('best5',{}),W1,W2,L2,G1=null,D1,lp1;const rk=()=>W?.void?'run2':'run';
 
 /* ── 렌더러 ── */
