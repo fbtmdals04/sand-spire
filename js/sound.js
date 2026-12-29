@@ -38,3 +38,14 @@ export function update(dt,{mode,k=0,vy=0,sp=0,air=false,done=false,gust=false,zo
  mlp.frequency.setTargetAtTime(mode==='pause'?700:fall>.05?Math.max(320,9000*Math.pow(1-fall,3)):duck>0?420:18000,t,fall||duck?.10:.55);
  wind.v.gain.setTargetAtTime(play||mode==='title'?.09+.16*k+fall*.70+(gust?.34:0)+(air?.05:0):.03,t,fall?.09:.4);wind.b.frequency.setTargetAtTime(300+260*k+fall*1000+(gust?420:0)+70*Math.sin(t*.7),t,.2);
  flap.v.gain.setTargetAtTime(play?fall*.65+(gust?.30:0)+(sp>4&&!air?.05:0)+(air?.07:0):0,t,.08);flap.o.frequency.setTargetAtTime(9+fall*8,t,.1)}
+
+/* 캐릭터 효과음: 사용자가 고른 소리(이 기기에만 저장)나 여기서 직접 합성한 소리 */
+const clips={};let say=null;
+export async function clip(k,buf){if(!buf){delete clips[k];return 0}start();if(!A)throw 0;const b=await A.decodeAudioData(buf.slice(0));clips[k]=b;return b.duration}
+export const hasClip=k=>!!clips[k];
+export function shout(k,v=1){const b=clips[k];if(!A||!b)return false;if(say){const o=say;say=null;o.g.gain.setTargetAtTime(0,A.currentTime,.02);o.s.stop(A.currentTime+.12)}const s=A.createBufferSource(),g=A.createGain(),n=A.currentTime,t=Math.min(6,b.duration);s.buffer=b;g.gain.setValueAtTime(v,n);if(b.duration>6){g.gain.setValueAtTime(v,n+5.6);g.gain.linearRampToValueAtTime(0,n+6)}s.connect(g).connect(fx);s.start(n,0,t);const me={s,g};say=me;s.onended=()=>{if(say===me)say=null};return true}
+/* 관중 함성: 여러 높이의 바람 소리를 겹쳐 부풀린다 */
+export function crowd(t,v,at=0){if(!A)return;const n=A.currentTime+at,m=A.createGain();m.gain.setValueAtTime(.0001,n);m.gain.linearRampToValueAtTime(v,n+t*.28);m.gain.setTargetAtTime(.0001,n+t*.45,t*.17);m.connect(fx);m.connect(echo);for(const[f,q,a]of[[520,1.6,1],[900,2.2,.9],[1500,2.4,.55],[2600,1.4,.25]]){const s=A.createBufferSource(),b=A.createBiquadFilter(),g=A.createGain(),l=A.createOscillator(),lg=A.createGain();s.buffer=noise;s.loop=true;b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f*.85,n);b.frequency.linearRampToValueAtTime(f*1.12,n+t*.35);g.gain.value=a;l.frequency.value=5+Math.random()*6;lg.gain.value=a*.3;l.connect(lg).connect(g.gain);s.connect(b).connect(g).connect(m);s.start(n,Math.random()*2);l.start(n);s.stop(n+t*1.5);l.stop(n+t*1.5)}
+ for(let i=0;i<t*14;i++)whoosh(1500+Math.random()*900,1100,.035,v*.5*Math.random(),at+.15+Math.random()*t*.8)}
+/* 응원 나팔 */
+export function horn(f,t,v,at=0){for(const[m,a]of[[1,1],[1.006,.8],[1.5,.45]])beep(f*m,f*m*.985,t,v*a*2,'sawtooth',at)}

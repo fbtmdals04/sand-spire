@@ -65,7 +65,14 @@ const smokeTex=(()=>{const c=document.createElement('canvas');c.width=c.height=1
 function puff(p,n,sp,col,sz=.12,g=1){n=Math.ceil(n*.7);for(let i=0;i<n;i++){const d=pf[pf.k=(pf.k+1)%46],a=Math.random()*6.28;d.q=d.l=.8+Math.random()*.7;d.m.position.set(p.x+Math.cos(a)*.2,p.y+.1,p.z+Math.sin(a)*.2);d.v.set(Math.cos(a)*sp*(.3+Math.random()*.6)+.5,sp*.28*Math.random()+.2,Math.sin(a)*sp*(.3+Math.random()*.6)+.3);d.r=sz*(3+Math.random()*4);d.g=g;d.m.material.color.set(col).multiplyScalar(1-U.night.value*.6);d.m.visible=true}}
 
 /* ── 소리 (자세한 건 sound.js) ── */
-const {sfx,beep,whoosh}=Snd;let volM=load('volM',70),volS=load('volS',90);const vols=()=>Snd.volume(volM/100,volS/100,muted),audio=()=>{Snd.start();vols()};Snd.preload();vols();
+const {sfx,beep,whoosh,crowd,horn}=Snd;let volM=load('volM',70),volS=load('volS',90);const vols=()=>Snd.volume(volM/100,volS/100,muted),audio=()=>{Snd.start();vols();sndArm()};Snd.preload();vols();
+/* 캐릭터마다 다른 효과음. 넣어 둔 소리가 있으면 그걸, 없으면 스피드만 응원 소리를 낸다 */
+const SLOT={jump:'jump',fall:'fall',back:'fall',lamp:'lamp',goal:'goal'};let fellAt=0;
+const cheer=(k,v)=>{const s=SLOT[k];if(!s)return;const w=hero?.k||0;if(s==='fall'){const n=performance.now();if(n-fellAt<1500)return;fellAt=n}if(Snd.shout(w+s,.95)||w!==1)return;
+ if(s==='jump'){beep(210,430,.13,.17,'square');beep(1500,2300,.07,.035,'sine',.01)}
+ else if(s==='fall'){horn(311,.22,.05);horn(294,.22,.05,.24);horn(277,.22,.05,.48);horn(247,.7,.055,.72)}
+ else if(s==='lamp'){horn(392,.12,.055);horn(392,.12,.055,.17);horn(523,.5,.06,.34);crowd(1.8,.5,.25)}
+ else{[440,330,440,494,587,740].forEach((f,i)=>horn(f,i===5?1.1:.15,.06,i*.18));crowd(4.2,.7,.2)}};
 let stepN=0;const foot=v=>{const k=surface(W,S);sfx('s_'+k,.62+.55*v,k==='sand'?.95:1,0,stepN%2?.12:-.12);if(++stepN%2&&v>.6)sfx('belt',.7);return k};
 
 /* ── 게임 이벤트 ── */
@@ -73,6 +80,7 @@ let far4=0;const flipZone=()=>W.path.some(b=>b.kind==='flip'&&Math.abs(b.pos.y-S
 let tt=0,shake=0,lock=0,squish=null;function toast(a,b,ms=2600){$('toast').children[0].textContent=a;$('toast').children[1].textContent=b;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),ms)}
 const OOPS=['괜찮아요, 모래는 푹신하니까','다시 가면 더 빨라요','중력은 언제나 성실하죠','방금 경치는 좋았잖아요','등반가는 떨어지면서 배워요'];
 function events(){for(const e of S.ev){const k=typeof e==='string'?e:e[0],v=e[1];
+ cheer(k,v);
  if(k==='jump'){sfx('jump',.9);sfx('s_'+surface(W,S),.55,1.1);whoosh(500,1300,.22,.16);puff(S.p,4,1.6,W.void?'#b9a8e8':'#e8b87e',.08)}
  if(k==='turn'){whoosh(v?300:160,v?1900:900,v?.7:1.0,.8);beep(v?220:110,v?660:220,.55,.13,'sine',0,true);beep(v?330:165,v?990:330,.6,.07,'triangle',.05,true);camT.copy(S.p)}
  if(k==='plate'){sfx('l_stone',.8);beep(440,660,.25,.10,'triangle',0,true)}
@@ -136,6 +144,15 @@ function title(){if(S&&mode!=='title')store();use(1);S=newState(W,hard);mode='ti
 const post=done=>{if(!S.prac)return Rank.record(S.hard,{time:S.clock,falls:S.falls,drops:S.drops.filter(Boolean).length,height:done?W.top:Math.min(W.top,S.max),done,dev:(S.pt||0)===(S.kt||0)?touch?'m':'c':(S.pt||0)>(S.kt||0)?'m':'c'},W.void)};
 let fresh2=false;function finish(){if(!S.done||mode!=='play')return;const k=S.hard?'hard':'soft',B=W.void?best2:best,old=B[k],rec=!S.prac&&(!old||S.clock<old);if(rec){const n={...B,[k]:S.clock};if(W.void){best2=n;save('best5',n)}else{best=n;save('best4',n)}}$('eh').textContent=W.void?'별의 심장에 닿았어요!':'구조선에 닿았어요!';$('etext').textContent=!S.hard?'예전 순한맛으로 시작해서 기록에는 남지 않아요':S.prac?'중간에서 시작해서 기록에는 남지 않아요':rec?'새로운 최고 기록이에요':'최고 기록은 '+mmss(old);$('et').textContent=mmss(S.clock);$('ef').textContent=S.falls+'번';$('ed').textContent=S.drops.filter(Boolean).length+'/'+W.drops.length;if(fresh2){$('etext').textContent+='. 2장 우주승탑이 열렸어요!';fresh2=false}$('go2').hidden=W.void||!open2();mode='end';post(true);$('rk2').hidden=!Rank.on||S.prac;ui()}
 
+/* 내 효과음: 캐릭터마다 네 가지. 고른 파일은 이 기기에만 저장된다 */
+const SN={jump:'점프할 때',fall:'떨어질 때',lamp:'등불에 닿을 때',goal:'끝까지 깼을 때'};let mySnd={},slot='';
+let sndReady=null;const sndLoad=async()=>{try{mySnd=await idb('readonly',o=>o.get('sounds'))||{}}catch{}};
+const sndArm=()=>sndReady??=sndLoad().then(async()=>{for(const k in mySnd)await Snd.clip(k,mySnd[k].buf).catch(()=>{})});
+const sndKeep=()=>idb('readwrite',o=>o.put(mySnd,'sounds')).catch(()=>toast('이번에만 쓸 수 있어요','저장 공간이 부족해요',4000));
+const sndDrop=w=>{for(const k in SN)if(mySnd[w+k]){delete mySnd[w+k];Snd.clip(w+k,null)}sndKeep()};
+const sndList=()=>{const w=hero?.k||0;$('fxn').textContent=(own()?.name||(w?'IShowSpeed':'여행자'))+' 효과음';$('fxl').replaceChildren(...Object.entries(SN).map(([k,t])=>{const d=mySnd[w+k],r=document.createElement('div'),s=document.createElement('span'),n=document.createElement('small'),b=(x,f)=>{const e=document.createElement('button');e.className='soft';e.textContent=x;e.setAttribute('aria-label',t+' '+x);e.onclick=f;return e};s.textContent=t;n.textContent=d?d.name:'기본 소리';s.append(n);r.append(s);if(d||w===1)r.append(b('듣기',()=>{audio();fellAt=0;cheer(k)}));if(d)r.append(b('빼기',()=>{delete mySnd[w+k];Snd.clip(w+k,null);sndKeep();sndList()}));else r.append(b('넣기',()=>{slot=w+k;$('fxf').click()}));return r}))};
+const fxOpen=async on=>{if(on){audio();await sndArm();sndList()}$('fxp').hidden=!on;$(on?'fxback':'fxb').focus({preventScroll:true})};$('fxb').onclick=()=>fxOpen(true);$('fxback').onclick=()=>fxOpen(false);for(const n of['keydown','keyup'])$('fxp').addEventListener(n,e=>{e.stopPropagation();if(n==='keydown'&&e.key==='Escape')fxOpen(false)});
+$('fxf').onchange=async()=>{const f=$('fxf').files[0];$('fxf').value='';if(!f)return;if(f.size>4e6)return toast('파일이 너무 커요','4MB보다 작은 짧은 소리를 골라 주세요',4000);try{const buf=await f.arrayBuffer(),t=await Snd.clip(slot,buf);mySnd[slot]={name:f.name.replace(/\.[^.]+$/,'').slice(0,24),buf};sndKeep();sndList();fellAt=0;Snd.shout(slot,.95);if(t>6)toast('앞부분 6초만 나와요','짧은 소리가 더 잘 어울려요',3000)}catch{toast('이 파일은 소리로 열 수 없어요','MP3나 WAV 파일을 골라 주세요',4000)}};
 const made=on=>{$('made').hidden=!on;$(on?'mback':'madeb').focus({preventScroll:true})};$('madeb').onclick=()=>made(true);$('mback').onclick=()=>made(false);for(const n of['keydown','keyup'])$('made').addEventListener(n,e=>{e.stopPropagation();if(n==='keydown'&&e.key==='Escape')made(false)});$('rk').onclick=()=>Rank.open(chap===2);$('rk2').onclick=()=>Rank.open(W.void);$('go2').onclick=()=>{if(!open2())return;chap=2;save('chap',2);begin(0)};for(const n of[1,2])$('c'+n).onclick=()=>{if(n===2&&!open2())return;chap=n;save('chap',n);ui()};
 $('start').onclick=$('re').onclick=$('again').onclick=()=>begin(0);$('pick').onclick=()=>zones(true);$('zback').onclick=()=>zones(false);$('cont').onclick=()=>{const d=load(chap===2?'run2':'run',null);if(!d)return;audio();use(chap);if(!d.hard)d.prac=true;put(d);enter()};$('pause').onclick=pause;$('resume').onclick=resume;$('home').onclick=$('home2').onclick=title;
 const sndOpen=on=>{if(!on&&$('sndp').contains(document.activeElement))document.activeElement.blur();$('sndp').hidden=!on;sndUI()};
@@ -150,7 +167,7 @@ $('file').onchange=()=>{const f=$('file').files[0];$('file').value='';if(!f)retu
 const MAX=6,cards=()=>{$('whos').querySelectorAll('.my').forEach(b=>b.remove());for(const d of my){const b=document.createElement('button'),m=document.createElement('img'),t=document.createElement('span');b.className='my';b.dataset.k=d.id;m.width=m.height=52;m.alt='';if(d.pic)m.src=d.pic;t.textContent=d.name;b.append(m,t);$('whos').append(b)}wear()};
 const keepAll=()=>idb('readwrite',o=>o.put(my,'heroes'));
 (async()=>{let l=await idb('readonly',o=>o.get('heroes'));if(!l){const a=await idb('readonly',o=>o.get('hero'));if(!a)return;l=[{...a,id:2,name:'내 캐릭터'}];await idb('readwrite',o=>{o.delete('hero');return o.put(l,'heroes')})}for(const d of l)try{await setMine(d.id,d);my.push(d)}catch{}cards()})().catch(()=>{});
-$('myx').onclick=()=>{const d=own();if(!d||!confirm(`'${d.name}' 캐릭터를 이 기기에서 지울까요?`))return;my=my.filter(x=>x!==d);who=0;save('who',0);cards();setMine(d.id,null);keepAll().catch(()=>{})};
+$('myx').onclick=()=>{const d=own();if(!d||!confirm(`'${d.name}' 캐릭터를 이 기기에서 지울까요?`))return;my=my.filter(x=>x!==d);who=0;save('who',0);cards();setMine(d.id,null);sndDrop(d.id);keepAll().catch(()=>{})};
 $('myb').onclick=()=>{if(my.length>=MAX)toast('더 넣을 수 없어요',`내 캐릭터는 ${MAX}명까지예요. 하나를 빼고 넣어 주세요`,4000);else $('myf').click()};
 $('myf').onchange=async()=>{const fs=[...$('myf').files];$('myf').value='';if(!fs.length||!ready)return;$('myb').textContent='넣는 중이에요…';$('myb').disabled=true;
  for(const f of fs){if(my.length>=MAX)break;await new Promise(r=>setTimeout(r,60));try{const d=await convert(f);d.id=Math.max(1,...my.map(x=>x.id))+1;const n=prompt('캐릭터 이름을 정해 주세요',d.name.slice(0,10));d.name=(n||'').trim().slice(0,10)||'내 캐릭터';await setMine(d.id,d);my.push(d);who=d.id;save('who',who);wear();try{d.pic=face()}catch{}cards();await keepAll().catch(()=>toast('이번에만 쓸 수 있어요','저장 공간이 부족해서 다음에 다시 넣어야 해요',4000))}
