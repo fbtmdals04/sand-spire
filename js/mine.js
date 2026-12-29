@@ -38,9 +38,9 @@ export async function convert(file){
    const top=[...w.keys()].sort((d,e)=>w[e]-w[d]).slice(0,4),s=top.reduce((d,k)=>d+w[k],0)||1;for(const k of top){SI.push(k);SW.push(w[k]/s)}}
   if(p.indices!=null)for(const i of acc(p.indices))I.push(st+i);else for(let i=0;i<c;i++)I.push(st+i)}
  if(P.length/3>120000)bad('모양이 너무 복잡해서 이 게임에는 무거워요');
- let lo=1e9,hi=-1e9;for(let i=1;i<P.length;i+=3){lo=Math.min(lo,P[i]);hi=Math.max(hi,P[i])}const h=1.745/(hi-lo),cx0=R[0].x;for(let i=0;i<P.length;i+=3){P[i]=(P[i]-cx0)*h;P[i+1]=(P[i+1]-lo)*h;P[i+2]*=h}
+ let lo=1e9,hi=-1e9;for(let i=1;i<P.length;i+=3){lo=Math.min(lo,P[i]);hi=Math.max(hi,P[i])}const h=1.745/(hi-lo),cx0=R[0].x,cz0=R[0].z;for(let i=0;i<P.length;i+=3){P[i]=(P[i]-cx0)*h;P[i+1]=(P[i+1]-lo)*h;P[i+2]=(P[i+2]-cz0)*h}
  const jpg=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));
- return{v:1,name:String(g.asset?.extras?.title||file.name.replace(/\.[^.]+$/,'')).slice(0,40),mt:new Uint8Array(Mt),pos:new Float32Array(P),nor:new Float32Array(No),uv:new Float32Array(U),col:new Uint8Array(Co),si:new Uint8Array(SI),sw:new Float32Array(SW),idx:new Uint32Array(I),B:R.map(j=>[(j.x-cx0)*h,(j.y-lo)*h,j.z*h]),tex:jpg}}
+ return{v:1,name:String(g.asset?.extras?.title||file.name.replace(/\.[^.]+$/,'')).slice(0,40),mt:new Uint8Array(Mt),pos:new Float32Array(P),nor:new Float32Array(No),uv:new Float32Array(U),col:new Uint8Array(Co),si:new Uint8Array(SI),sw:new Float32Array(SW),idx:new Uint32Array(I),B:R.map(j=>[(j.x-cx0)*h,(j.y-lo)*h,(j.z-cz0)*h]),tex:jpg}}
 export async function open(d){const g=new T.BufferGeometry(),n=d.pos.length/3,A=(k,a,s,z)=>g.setAttribute(k,new T.BufferAttribute(a,s,z)),aM=new Float32Array(n*2);for(let i=0;i<n;i++){aM[i*2]=d.mt?.[i]?6.3:6;aM[i*2+1]=1}
  A('position',d.pos,3);A('normal',d.nor,3);A('uv',d.uv,2);A('color',d.col,3,true);A('skinIndex',d.si,4);A('skinWeight',d.sw,4);A('aM',aM,2);g.setIndex(new T.BufferAttribute(d.idx,1));
  const u=URL.createObjectURL(d.tex),im=new Image();im.src=u;try{await im.decode()}finally{URL.revokeObjectURL(u)}const t=new T.Texture(im);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;return{g,t,B:d.B}}
