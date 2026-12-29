@@ -105,7 +105,7 @@ function events(){for(const e of S.ev){const k=typeof e==='string'?e:e[0],v=e[1]
  if(k==='drop'){sfx('drop',1);beep(1174.7,1174.7,.5,.07,'sine',0,true);beep(1480,1480,.7,.06,'sine',.09,true);puff(v,10,3,'#5ff0dc',.09)}
  if(k==='lamp'){sfx('lamp',1);[293.7,440,587.3,880].forEach((f,i)=>beep(f,f,1.1,.09,'triangle',.06+i*.11,true));toast(v.name,v.tip,W.void?5200:2600);if(W.void){if(S.cp>far2){far2=S.cp;save('far2',far2)}}else if(S.cp>far){far=S.cp;save('far',far)}store();post(false)}
  /* 고리 앞: 뛰어야 하는지, 뛰지 말아야 하는지 */
- if(k==='tip')v.drop?toast('뛰지 말고 떨어지세요',v.two?'떨어지는 중에 손을 떼야 들어가요':'발밑의 고리가 앞으로 쏘아 줘요',3600):toast('고리로 뛰어드세요','지나가면 손을 떼세요',3000);
+ if(k==='tip')toast(...v.say||(v.drop?['뛰지 말고 떨어지세요','발밑의 고리가 앞으로 쏘아 줘요']:['고리로 뛰어드세요','지나가면 손을 떼세요']),3400);
  if(k==='back'){if(v==='laser'){sfx('fall',.6,1.3);beep(1400,200,.35,.14,'sawtooth')}$('fade').style.transition='none';$('fade').style.opacity=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fade').style.transition='';$('fade').style.opacity=0}));yaw=S.face;camT.copy(S.p);dist=3;hero.reset();whoosh(1400,250,.6,.5);Snd.stun(.7);if(W.void&&S.hard&&!S.prac)toast('처음부터 다시','등불까지 가도 죽으면 맨 처음이에요',2200);store()}
  if(k==='goal'){if(!W.void&&!S.prac&&!won1){won1=true;save('won1',1);fresh2=true}sfx('lamp',1.1);[293.7,440,587.3,659.3,880,1174.7].forEach((f,i)=>beep(f,f,1.8,.10,'triangle',i*.16,true));save(rk(),null);setTimeout(finish,3200)}
  }S.ev.length=0}
