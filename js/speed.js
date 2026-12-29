@@ -1,8 +1,8 @@
 /* 팬 캐릭터 '아이쇼스피드': 키 173cm, 마른 근육형 비율로 코드로 빚은 모델. 실제 상표나 팀 문양은 쓰지 않는다 */
 import * as T from './three.bundle.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},g2=(a,b)=>Math.exp(-a*a-b*b),rn=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};
-const SK='#9a6446',SK2='#6d4430',HAIR='#0e0a09',RED='#b3131f',GRN='#0f6a3a',WHT='#e9e6df',SHO='#c9b184',NEON='#b39a6c',SOCK='#23222a',PINK='#c9566a',CY=1.598;
-const WARM=new T.Color('#c07e5c');
+const SK='#94634a',SK2='#694534',HAIR='#0e0a09',RED='#b3131f',GRN='#0f6a3a',WHT='#e9e6df',SHO='#c9b184',NEON='#b39a6c',SOCK='#23222a',PINK='#c9566a',CY=1.598;
+const WARM=new T.Color('#b57c60');
 /* 웃는 입: 윗선은 거의 곧고 아랫선은 둥글게 */
 const MT=x=>1.5475+3.0*x*x,MB=x=>1.5355+16.2*x*x;
 /* 머리 겉면: 방향 → 위치와 색 */
@@ -12,7 +12,7 @@ function skull(dx,dy,dz){const s=Math.pow(Math.max(0,1-dy*dy),.42)/Math.max(1e-6
  const fold=Math.exp(-((seg(X,y,.0265,1.573,.0445,1.5515)/.0030)**2));z+=f*(.0050*g2((X-.043)/.017,(y-1.5790)/.0145)-.0028*fold-.0014*g2(X/.0030,(y-1.5625)/.0050)-.0075*g2((X-.0335)/.0135,(y-1.6085)/.0080)-.0030*g2((X-.0255)/.004,(y-1.573)/.007)+.0025*g2((X-.030)/.014,(y-1.506)/.012)-.0022*g2(X/.020,(y-1.5195)/.0045));
  const yT=MT(X),yB=MB(X),w=1-ss(.032,.042,X),u=(y-yT-.0046)/.0042,l=(y-yB+.0062)/.0060,te=f>.5&&X<.0300&&y<yT+.0006&&y>yB-.0006;
  z+=f*w*(.0085*Math.exp(-u*u)+.0100*Math.exp(-l*l));if(te)z-=.003;
- let c=new T.Color(SK);const lip=f*w*Math.max(Math.exp(-u*u*1.3),Math.exp(-l*l*1.3));c.lerp(new T.Color('#c67c6e'),lip*.85);
+ let c=new T.Color(SK);const lip=f*w*Math.max(Math.exp(-u*u*1.3),Math.exp(-l*l*1.3));c.lerp(new T.Color('#cf8a7c'),lip*.95);
  c.lerp(new T.Color(SK2),f*(.45*g2((X-.0335)/.018,(y-1.612)/.010)+.85*g2((X-.0100)/.0045,(y-1.5678)/.0030)+.42*fold+.35*g2((X-.0262)/.0035,(y-1.574)/.007)+.30*g2(X/.022,(y-1.5195)/.004))+.35*k);
  c.lerp(new T.Color(HAIR),f*(.62*g2((X-.013)/.015,(y-1.5610)/.0034)+.34*g2(X/.012,(y-1.500)/.010)));// 옅은 콧수염과 턱수염
  c.lerp(WARM,f*(.38*g2((X-.042)/.016,(y-1.580)/.013)+.42*g2(X/.012,(y-1.582)/.012)+.26*g2(X/.034,(y-1.652)/.014)+.25*g2(X/.014,(y-1.504)/.009)));if(te)c.set('#2a0f0d');const cut=az<.9?hl:1.654-.012*ss(1.5,2.8,az);{const h=ss(hl-.0035,hl+.0035,y);if(h>0)c.lerp(new T.Color(HAIR),h*(y>cut?1:.36+.56*ss(hl-.004,cut,y)))}
@@ -47,7 +47,7 @@ for(const q of[1,-1])for(let i=0;i<3;i++)geo(new T.SphereGeometry(1,10,7).scale(
   [-.026,-.009,.009,.026].forEach((z,i)=>{const L=[.058,.070,.066,.050][3-i];loft([r([x(.210),.772,.010+z],.0095,.0095,SK,[h],0,o),r([x(.207),.772-L*.5,.011+z],.0088,.0088,SK,[h],0,o),r([x(.200),.772-L*.9,.012+z],.0078,.0078,SK,[h],0,o),r([x(.198),.772-L,.012+z],.003,.003,SK2,[h],0,o)],{seg:8})});
   loft([r([x(.209),.825,.036],.012,.013,SK,[h],0,o),r([x(.205),.795,.056],.011,.012,SK,[h],0,o),r([x(.201),.765,.065],.0095,.010,SK,[h],0,o),r([x(.198),.748,.066],.004,.005,SK2,[h],0,o)],{seg:8})}
  // 목
- loft([r([0,1.395,-.010],.070,.062,SK2,[CH,NK],.4,{mat:5,ao:.6}),r([0,1.435,-.010],.053,.060,SK,[NK],0,{mat:5}),r([0,1.475,-.008],.050,.058,SK,[NK,HD],.3,{mat:5}),r([0,1.53,-.010],.049,.056,SK2,[HD],0,{mat:5,ao:.6})],{seg:18});
+ loft([r([0,1.395,-.010],.088,.074,SK2,[CH,NK],.4,{mat:5,ao:.6}),r([0,1.418,-.010],.072,.068,SK,[NK],.2,{mat:5}),r([0,1.440,-.010],.057,.062,SK,[NK],0,{mat:5}),r([0,1.475,-.008],.053,.059,SK,[NK,HD],.3,{mat:5}),r([0,1.53,-.010],.049,.056,SK2,[HD],0,{mat:5,ao:.6})],{seg:18});
  // 머리: 얼굴 앞쪽을 촘촘하게
  {const R=130,S=120,v=P.length/3;for(let j=0;j<R;j++){const ph=(j+.02)/(R-.96)*Math.PI;for(let i=0;i<S;i++){const t=i/S*6.283185,a=t-.62*Math.sin(t),q=skull(Math.sin(ph)*Math.sin(a),Math.cos(ph),Math.sin(ph)*Math.cos(a));push(q.p.x,q.p.y,q.p.z,'#fff',5,1,[HD],0);C(q.c)}}grid(v,R,S,V(0,CY,0))}
  function C(c){const A=CA;A[A.length-3]=c.r;A[A.length-2]=c.g;A[A.length-1]=c.b}
