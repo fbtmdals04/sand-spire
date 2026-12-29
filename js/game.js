@@ -3,7 +3,7 @@ import * as T from './three.bundle.js';
 import {buildWorld,newState,spawn,step,ray,gravAt,down,groundH,spireR,noise,surface} from './world.js';import * as Rank from './rank.js';import {BEAT} from './level.js';
 import * as Snd from './sound.js';
 import {U,SUN,worldMat,desert,sky,canyon,mantas,rideManta,gusts,textures,pieces} from './look.js';
-import {Hero} from './hero.js';import {buildWorld2,toFrame} from './world2.js';import {Look2} from './look2.js';
+import {Hero,setMine} from './hero.js';import {convert} from './mine.js';import {buildWorld2,toFrame} from './world2.js';import {Look2} from './look2.js';
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('sandspire3d.'+k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('sandspire3d.'+k,JSON.stringify(v))}catch{}};
 const mmss=t=>(t/60|0)+':'+String(t%60|0).padStart(2,'0');
@@ -118,7 +118,7 @@ addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!touch){touch=tru
 const letGo=()=>{for(const k in K)K[k]=0;jumps.clear();stick=drag=null;sx=sy=0;$('jump').classList.remove('on')};
 
 /* ── 화면 전환 ── */
-let who=+load('who',0)?1:0;const wear=()=>{hero?.set(who);L2?.gh.set(who);for(const n of[0,1])$('h'+n).setAttribute('aria-pressed',n===who)};for(const n of[0,1])$('h'+n).onclick=()=>{who=n;save('who',n);wear()};
+let who=+load('who',0)|0,my=false;const wear=()=>{const w=who===2&&!my?0:who;hero?.set(w);L2?.gh.set(w);$('h2').hidden=!my;$('whos').classList.toggle('three',my);for(const n of[0,1,2])$('h'+n).setAttribute('aria-pressed',n===w)};for(const n of[0,1,2])$('h'+n).onclick=()=>{who=n;save('who',n);wear()};
 let uiM='';function ui(){if(uiM!==mode){uiM=mode;if(!$('sndp').hidden)sndOpen(false)}$('title').hidden=mode!=='title';$('stop').hidden=mode!=='pause';$('end').hidden=mode!=='end';const p=mode==='play'||mode==='pause';$('hud').hidden=!p;$('rail').hidden=!p||!!W?.void;$('orb').hidden=!p||!W?.void;$('pause').hidden=mode!=='play';$('jump').hidden=mode!=='play'||!touch;rest();
  $('how').textContent=touch?'왼쪽을 밀어 이동, 오른쪽 빈 곳을 끌어 둘러보기. 벽을 향해 점프하면 매달려 올라가요':'WASD 이동, 마우스로 끌어 둘러보기, 스페이스 점프. 벽을 향해 점프하면 매달려 올라가요';
  $('sub').innerHTML=chap===2?'벽과 천장을 걸어 <br>별의 심장까지 가세요':'탑을 넘어 별까지 올라가 <br>하늘 정거장의 구조선을 찾으세요';$('c2').hidden=!open2();$('chs').classList.toggle('one',!open2());$('c1').setAttribute('aria-pressed',chap!==2);$('c2').setAttribute('aria-pressed',chap===2);const b=(chap===2?best2:best).hard;$('best').hidden=!b;if(b)$('best').textContent='내 최고 기록 '+mmss(b);sndUI();const r=load(chap===2?'run2':'run',null);$('cont').hidden=!r||!ready;if(r)$('cont').textContent=`이어서 오르기 (${r.hard?'':'예전 순한맛 '}${chap===2?Math.round(r.max||0)+'%':Math.max(0,Math.round(r.p[1]))+'m'})`;if(S)$('lamp').hidden=S.hard&&!S.prac;$('pick').hidden=!ready||!dev;$('rk').hidden=!Rank.on;$('full').hidden=!document.fullscreenEnabled;if(ready)fpsUI()}
@@ -144,6 +144,15 @@ const idb=(m,f)=>new Promise((ok,no)=>{const q=indexedDB.open('sandspire',1);q.o
 const mineUI=()=>{$('mine').textContent=mine?'내 음악 끄기: '+mine.name.replace(/\.[^.]+$/,'').slice(0,16):'내 음악 넣기'};idb('readonly',o=>o.get('music')).then(f=>{if(f){mine=f;Snd.custom(f);mineUI()}}).catch(()=>{});
 $('mine').onclick=()=>{if(mine){mine=null;Snd.custom(null);mineUI();idb('readwrite',o=>o.delete('music')).catch(()=>{})}else $('file').click()};
 $('file').onchange=()=>{const f=$('file').files[0];$('file').value='';if(!f)return;if(!/^(audio|video)\//.test(f.type)&&!/\.(mp3|m4a|ogg|wav|flac|aac)$/i.test(f.name)){toast('음악 파일이 아니에요','mp3, m4a, wav 파일을 골라 주세요');return}mine=f;Snd.custom(f);mineUI();idb('readwrite',o=>o.put(f,'music')).catch(()=>{})};
+/* 내 캐릭터: 고른 3D 파일은 이 기기 안에만 저장된다 */
+const myOn=async d=>{my=await setMine(d);if(my&&d.pic)$('h2i').src=d.pic;$('myb').textContent=my?'내 캐릭터 빼기':'내 캐릭터 넣기';wear()};
+idb('readonly',o=>o.get('hero')).then(d=>d&&myOn(d)).catch(()=>{});
+$('myb').onclick=()=>{if(my){if(!confirm('이 기기에 넣은 캐릭터를 지울까요?'))return;if(who===2){who=0;save('who',0)}myOn(null);idb('readwrite',o=>o.delete('hero')).catch(()=>{})}else $('myf').click()};
+$('myf').onchange=async()=>{const f=$('myf').files[0];$('myf').value='';if(!f||!ready)return;$('myb').textContent='넣는 중이에요…';$('myb').disabled=true;await new Promise(r=>setTimeout(r,60));
+ try{const d=await convert(f);who=2;save('who',2);await myOn(d);try{d.pic=face();$('h2i').src=d.pic}catch{}await idb('readwrite',o=>o.put(d,'hero')).catch(()=>toast('이번에만 쓸 수 있어요','저장 공간이 부족해서 다음에 다시 넣어야 해요',4000))}
+ catch(e){console.warn('내 캐릭터',e);$('myb').textContent='내 캐릭터 넣기';toast('이 파일은 넣지 못했어요',e?.say||'다른 GLB 파일로 해 보세요',4500)}$('myb').disabled=false};
+/* 고르기 버튼에 넣을 얼굴 사진 */
+function face(){const c=new T.PerspectiveCamera(30,innerWidth/innerHeight,.05,900),h=hero.b[4].getWorldPosition(V()),a=hero.g.rotation.y+.4,v=hero.g.visible;hero.g.visible=true;h.y+=.085;c.position.set(h.x+Math.sin(a)*1.4,h.y+.02,h.z+Math.cos(a)*1.4);c.lookAt(h);c.updateMatrixWorld();R.render(scene,c);hero.g.visible=v;const o=document.createElement('canvas');o.width=o.height=156;const W0=cv.width,H0=cv.height,s=Math.min(W0,H0*.8);o.getContext('2d').drawImage(cv,(W0-s)/2,(H0-s)/2,s,s,0,0,156,156);return o.toDataURL('image/jpeg',.88)}
 $('qual').onclick=()=>{qual={auto:'high',high:'low',low:'auto'}[qual];save('qual',qual);save('auto',null);save('autoH',null);quality()};
 /* 스피커 단추: 놀이 중에도 멈추지 않고 소리를 맞춘다 */
 const hush=()=>{audio();muted=!muted;save('mute',muted);vols();sndUI()};

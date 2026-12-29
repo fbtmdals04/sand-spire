@@ -1,12 +1,14 @@
 /* 주인공: 실제 사람 비율의 사막 측량사. 몸은 코드로 빚고, 동작은 관절 각도로, 망토는 천 물리로 움직여요 */
 import * as T from './three.bundle.js';
-import {speed} from './speed.js';import {worldMat} from './look.js';import {noise} from './world.js';
+import {speed} from './speed.js';import {open} from './mine.js';import {worldMat} from './look.js';import {noise} from './world.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),c0=new T.Color();
 const BONES=[[0,.93,0,-1],[0,1.06,0,0],[0,1.2,0,1],[0,1.42,0,2],[0,1.5,0,3],[.182,1.365,0,2],[.205,1.09,0,5],[.213,.845,0,6],[-.182,1.365,0,2],[-.205,1.09,0,8],[-.213,.845,0,9],[.092,.9,0,0],[.096,.49,0,11],[.098,.085,0,12],[-.092,.9,0,0],[-.096,.49,0,14],[-.098,.085,0,15]];
 const HIP=0,SP=1,CH=2,NK=3,HD=4,AL=5,FL=6,HL=7,AR=8,FR=9,HR=10,TL=11,SL=12,KL=13,TR=14,SR=15,KR=16;
 const COL={coat:'#8d7350',under:'#4d4636',pants:'#5b4c38',boot:'#38261a',glove:'#4a3120',scarf:'#1f7f80',wrap:'#b9a27c',brass:'#b08544',hat:'#6b5237',band:'#1f7f80',belt:'#2f2015',glass:'#0c2a2e'};
 
 const GEO={};const shape=k=>GEO[k]??=build(k);
+/* 2번: 이 기기에 넣어 둔 내 캐릭터 */
+let MY=null;export async function setMine(d){MY=d?await open(d):null;return!!MY}
 function build(kind=0){const P=[],C=[],M=[],SI=[],SW=[],I=[];
  const push=(x,y,z,col,mat,ao,b,w)=>{P.push(x,y,z);c0.set(col);C.push(c0.r,c0.g,c0.b);M.push(mat,ao);SI.push(b[0],b[1]??b[0],0,0);SW.push(1-w,w,0,0);return P.length/3-1};
  // 단면을 이어 붙여 몸을 만드는 도구
@@ -48,7 +50,7 @@ function build(kind=0){const P=[],C=[],M=[],SI=[],SW=[],I=[];
 const CX=17,CY=17; // 망토 천의 점 개수
 export class Hero{
  constructor(scene){this.g=new T.Group();scene.add(this.g);const bs=BONES.map((b,i)=>{const o=new T.Bone(),p=b[3]<0?[0,0,0]:BONES[b[3]];o.position.set(b[0]-p[0],b[1]-p[1],b[2]-p[2]);return o});BONES.forEach((b,i)=>b[3]>=0&&bs[b[3]].add(bs[i]));this.b=bs;
-  this.k=0;this.mat=worldMat({cloth:3.2,sand:.25,bump:.8});{/* 맨살·머리카락(5번 재질): 천 무늬 없이 매끈하게 */const ob=this.mat.onBeforeCompile;this.mat.onBeforeCompile=s=>{ob(s);s.fragmentShader=s.fragmentShader.replace('else if(ly>3.5){','else if(ly>4.5){float po=texture2D(tN,vO.xy*7.+vO.z*5.).r;col*=.92+.20*po;rg=.47+.20*po;dN*=.12;}\nelse if(ly>3.5){').replace('col*=.8+.42*nz.r;','col*=ly>4.5?1.:.8+.42*nz.r;').replace('col=mix(col,vec3(.60,.385,.205)','if(ly>4.5)sandy=0.;col=mix(col,vec3(.60,.385,.205)')};this.mat.customProgramCacheKey=()=>'hero'}this.m=new T.SkinnedMesh(shape(0),this.mat);this.m.add(bs[0]);this.m.bind(new T.Skeleton(bs));this.m.castShadow=this.m.receiveShadow=true;this.m.frustumCulled=false;this.sc=.96;this.g.scale.setScalar(this.sc);this.g.add(this.m);
+  this.k=0;const skin=mat=>{/* 맨살·머리카락(5번 재질): 천 무늬 없이 매끈하게 */const ob=mat.onBeforeCompile;mat.onBeforeCompile=s=>{ob(s);s.fragmentShader=s.fragmentShader.replace('else if(ly>3.5){','else if(ly>4.5){float po=texture2D(tN,vO.xy*7.+vO.z*5.).r;col*=.92+.20*po;rg=ly>5.5?.70:.47+.20*po;dN*=.12;}\nelse if(ly>3.5){').replace('col*=.8+.42*nz.r;','col*=ly>4.5?1.:.8+.42*nz.r;').replace('col=mix(col,vec3(.60,.385,.205)','if(ly>4.5)sandy=0.;col=mix(col,vec3(.60,.385,.205)')};mat.customProgramCacheKey=()=>'hero'+!!mat.map;return mat};this.skin=()=>skin(worldMat({cloth:3.2,sand:.25,bump:.8,side:T.DoubleSide}));this.hb=.93;this.mat=skin(worldMat({cloth:3.2,sand:.25,bump:.8}));this.m=new T.SkinnedMesh(shape(0),this.mat);this.m.add(bs[0]);this.m.bind(new T.Skeleton(bs));this.m.castShadow=this.m.receiveShadow=true;this.m.frustumCulled=false;this.sc=.96;this.g.scale.setScalar(this.sc);this.g.add(this.m);
   this.cur=BONES.map(()=>[0,0,0]);this.hy=0;this.hz=0;this.rx=0;this.ph=0;this.t=0;this.down=0;this.land=0;this.roll=0;this.lf=0;this.steps=0;
   // 망토
   const n=CX*CY,P=new Float32Array(n*3),C=new Float32Array(n*3),M=new Float32Array(n*2),I=[];this.cp=P;this.cq=new Float32Array(n*3);
@@ -66,7 +68,8 @@ export class Hero{
   this.fl=new T.Mesh(new T.SphereGeometry(.02,10,8).scale(1,1.7,1).translate(0,-.2,0),new T.MeshBasicMaterial({color:'#ffd79a',fog:false,toneMapped:false}));l.add(this.fl);const gl=new T.Mesh(new T.CylinderGeometry(.037,.037,.115,14,1,true).translate(0,-.19,0),new T.MeshStandardMaterial({color:'#ffcf8a',emissive:'#ff9a3c',emissiveIntensity:.55,transparent:true,opacity:.35,roughness:.1,fog:false}));l.add(gl);
   l.position.set(.2,.05,.03);bs[HIP].add(l);this.pl=new T.PointLight('#ffb468',2,9,1.8);this.pl.position.set(0,-.2,.08);l.add(this.pl);this.sw=V();this.sv=V();this.pv=V()}
  /* 캐릭터 바꾸기: 0 여행자, 1 아이쇼스피드. 겉모습만 다르고 움직임과 판정은 같다 */
- set(k){k=k?1:0;if(k===this.k)return;this.k=k;this.m.geometry=shape(k);this.sc=k?1.011:.96;this.g.scale.setScalar(this.sc);for(const o of this.l.children)if(!o.isLight)o.visible=!k;this.c.visible=!k;this.need=true}
+ set(k){if(k===2&&!MY)k=0;const gg=k===2?MY.g:shape(k);if(this.m.geometry===gg)return;this.k=k;this.m.geometry=gg;const B=k===2?MY.B:BONES,I=this.m.skeleton.boneInverses;BONES.forEach((b,i)=>{const p=b[3]<0?[0,0,0]:B[b[3]],q=B[i];this.b[i].position.set(q[0]-p[0],q[1]-p[1],q[2]-p[2]);I[i].makeTranslation(-q[0],-q[1],-q[2])});this.hb=B[HIP][1];
+  if(!this.plain){if(k===2){if(!this.mat2)this.mat2=this.skin();this.mat2.map=MY.t;this.mat2.needsUpdate=true}this.m.material=k===2?this.mat2:this.mat}this.sc=k?1.011:.96;this.g.scale.setScalar(this.sc);for(const o of this.l.children)if(!o.isLight)o.visible=!k;this.c.visible=!k;this.need=true}
  fall(d){this.down=1.25}
  hit(v){this.land=Math.min(1,v/9)}
  reset(p){this.need=true;this.down=0;this.land=0}
@@ -82,7 +85,7 @@ export class Hero{
    q[HIP][1]=Math.sin(p)*.10*run;q[SP][1]=-Math.sin(p)*.12*run;q[CH][1]=-Math.sin(p)*.12*run;q[SP][0]=.05+.12*run;q[CH][0]=.05*run;q[NK][0]=-.10*run;hy=-.015-.035*run+Math.abs(Math.cos(p))*.055*run;const st=Math.floor(p/Math.PI);if(st!==this.steps){this.steps=st;o.step?.(run)}}
   else{const b=Math.sin(t*1.7);q[CH][0]=.02+b*.018;q[SP][0]=.02;q[AL]=[.05+b*.02,0,.10];q[AR]=[.02-b*.02,0,-.11];q[FL][0]=-.22;q[FR][0]=-.28;q[TL]=[-.05,0,.045];q[SL][0]=.09;q[TR]=[.05,0,-.05];q[SR][0]=.05;q[HD][1]=Math.sin(t*.33)*.45*Math.max(0,Math.sin(t*.19));hy=-.006+b*.003;rate=8}
   if(this.land>0&&!air&&this.down<=0){const e=this.land*this.land*(3-2*this.land)*(1-run*.55);hy-=.26*e;q[TL][0]-=.95*e;q[TR][0]-=.8*e;q[SL][0]+=1.65*e;q[SR][0]+=1.5*e;q[KL][0]-=.55*e;q[KR][0]-=.55*e;q[SP][0]+=.42*e;q[NK][0]-=.25*e;q[AL][2]+=.35*e;q[AR][2]-=.35*e}
-  const k=1-Math.exp(-dt*rate);this.cur.forEach((c,i)=>{for(let j=0;j<3;j++)c[j]+=(q[i][j]-c[j])*k;this.b[i].rotation.set(c[0],c[1],c[2])});this.hy+=(hy-this.hy)*k;this.rx+=(rx-this.rx)*k;this.b[HIP].position.y=.93+this.hy;this.b[HIP].rotation.x+=this.rx;
+  const k=1-Math.exp(-dt*rate);this.cur.forEach((c,i)=>{for(let j=0;j<3;j++)c[j]+=(q[i][j]-c[j])*k;this.b[i].rotation.set(c[0],c[1],c[2])});this.hy+=(hy-this.hy)*k;this.rx+=(rx-this.rx)*k;this.b[HIP].position.y=this.hb+this.hy;this.b[HIP].rotation.x+=this.rx;
   let tr=S.face-this.lf;tr=Math.atan2(Math.sin(tr),Math.cos(tr));this.lf=S.face;this.roll+=(T.MathUtils.clamp(-tr/Math.max(dt,.004)*.035*run,-.22,.22)-this.roll)*Math.min(1,dt*7);
   this.g.position.copy(S.p);this.g.rotation.set(0,S.face,0);this.b[HIP].rotation.z+=this.roll;this.g.updateMatrixWorld(true);
   // 등불 흔들림
