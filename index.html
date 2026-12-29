@@ -69,6 +69,9 @@ dl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:4px 0}dt{font-s
 #rail i{position:absolute;left:2px;right:2px;bottom:0;border-radius:4px;background:#fff3dc}
 #rail b{position:absolute;left:50%;width:12px;height:12px;margin:0 0 -6px -6px;border-radius:50%;background:#c9a27a;border:3px solid #34150f}
 #rail b.on{background:var(--water)}
+#orb{position:fixed;z-index:2;right:max(14px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 58px);width:92px;pointer-events:none;text-align:center;color:#ffedc4;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000c}
+#orb svg{display:block;width:92px;height:92px}#orb .p{fill:#1d0f24a6}#orb path{fill:none;stroke-width:7}#orb .t{stroke:#7d6a86}#orb .h{stroke:#b99b7c}#orb .f{stroke:#5ff0dc}#ome circle{fill:#fff3dc;stroke:#1d0f24;stroke-width:3}
+#orb text{text-anchor:middle;fill:#fff3dc;font:800 27px Hahmlet,"Noto Serif KR",serif}#orb text.s{font-size:12px;fill:#d9c3a4}#onm{display:block;margin-top:1px}#hi{display:block;font-size:12.5px;font-weight:700;color:#e8cfa6;margin-top:2px}#hi:empty{display:none}
 #rail u{position:absolute;right:14px;width:0;height:0;margin-bottom:-7px;border:7px solid transparent;border-left:11px solid #ffedc4;border-right:0;filter:drop-shadow(0 0 1px #34150f)}
 #stick{position:fixed;z-index:2;width:132px;height:132px;margin:-66px;border-radius:50%;background:#34150f66;border:2px solid #fff3dc59;pointer-events:none}
 #stick i{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;background:#fff3dcb3}
@@ -77,7 +80,7 @@ dl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:4px 0}dt{font-s
 #fps{position:fixed;z-index:3;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:none;background:var(--plate);border-radius:10px;padding:5px 12px;font-size:14px;font-weight:700;white-space:pre;font-variant-numeric:tabular-nums}
 #fade{position:fixed;inset:0;z-index:2;background:#34150f;opacity:0;pointer-events:none;transition:opacity .3s}
 </style>
-<div id="hud" hidden><div id="m">0<small>m</small></div><div id="sub"><span id="tm">0:00</span><span><svg viewBox="0 0 12 15"><path d="M6 0C8 4 12 7 12 10a6 5 0 0 1-12 0C0 7 4 4 6 0Z" fill="#5ff0dc"/></svg><span id="dr">0/10</span></span></div></div>
+<div id="hud" hidden><div id="m">0<small>m</small></div><div id="sub"><span id="tm">0:00</span><span><svg viewBox="0 0 12 15"><path d="M6 0C8 4 12 7 12 10a6 5 0 0 1-12 0C0 7 4 4 6 0Z" fill="#5ff0dc"/></svg><span id="dr">0/10</span></span></div><span id="hi"></span></div>
 <div id="tools">
 <button id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <button id="mute" aria-label="소리 켜고 끄기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" fill="currentColor"/><path id="wx" d="M16 9.5l5 5M21 9.5l-5 5"/><path id="wv" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg></button>
@@ -85,6 +88,7 @@ dl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:4px 0}dt{font-s
 </div>
 <div id="toast" role="status"><b></b><span></span></div>
 <div id="rail" hidden><i></i><u></u></div>
+<div id="orb" hidden><svg viewBox="-50 -50 100 100"><circle r="39" class="p"/><g id="oseg"></g><g id="ome"><circle cx="0" cy="-39" r="7.5"/></g><text id="ozn" y="3">1</text><text class="s" y="18">/ 5</text></svg><span id="onm"></span></div>
 <div id="stick" hidden><i></i></div>
 <div id="jump" aria-label="점프" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l7-7 7 7M12 7v12"/></svg></div>
 <div id="fps" hidden></div><div id="fade"></div>
@@ -93,9 +97,9 @@ dl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:4px 0}dt{font-s
 <div class="panel box" id="zones" hidden><div><h2>어디서 시작할까요?</h2><p>개발자 버전이에요. 모든 구역이 열려 있어요.<br>최고 기록은 처음부터 올라야 남아요.</p><div id="zlist"></div><button class="soft" id="zback">돌아가기</button></div></div>
 <div class="panel box" id="rank" hidden><div><h2>순위표</h2><div class="seg" id="rch"><button id="rc1">1장 모래첨탑</button><button id="rc2">2장 뒤집힌 별</button></div><form id="rname"><label for="rin">순위에 보일 닉네임이에요. 누구나 볼 수 있으니 실명은 피해 주세요.</label><input id="rin" maxlength="12" autocomplete="off" placeholder="12자까지"><button class="big">저장</button></form><button class="soft" id="rchg" hidden></button><p id="rmsg"></p><ol id="rlist"></ol><button class="soft" id="rback">돌아가기</button></div></div>
 <div class="panel box" id="end" hidden><div><h2 id="eh">구조선에 닿았어요!</h2><p id="etext"></p><dl><div><dt>시간</dt><dd id="et"></dd></div><div><dt>추락</dt><dd id="ef"></dd></div><div><dt>물방울</dt><dd id="ed"></dd></div></dl><button class="soft" id="rk2" hidden>순위표 보기</button><button class="big" id="re">다시 오르기</button><button class="soft" id="home2">첫 화면</button></div></div>
-<script type="importmap">{"imports":{"./js/three.bundle.js":"./js/three.bundle.js?v=261229080648","./js/world.js":"./js/world.js?v=261229080648","./js/rank.js":"./js/rank.js?v=261229080648","./js/config.js":"./js/config.js?v=261229080648","./js/level.js":"./js/level.js?v=261229080648","./js/sound.js":"./js/sound.js?v=261229080648","./js/look.js":"./js/look.js?v=261229080648","./js/hero.js":"./js/hero.js?v=261229080648","./js/world2.js":"./js/world2.js?v=261229080648","./js/look2.js":"./js/look2.js?v=261229080648","./js/stone2.js":"./js/stone2.js?v=261229080648"}}</script>
+<script type="importmap">{"imports":{"./js/three.bundle.js":"./js/three.bundle.js?v=261229081254","./js/world.js":"./js/world.js?v=261229081254","./js/rank.js":"./js/rank.js?v=261229081254","./js/config.js":"./js/config.js?v=261229081254","./js/level.js":"./js/level.js?v=261229081254","./js/sound.js":"./js/sound.js?v=261229081254","./js/look.js":"./js/look.js?v=261229081254","./js/hero.js":"./js/hero.js?v=261229081254","./js/world2.js":"./js/world2.js?v=261229081254","./js/look2.js":"./js/look2.js?v=261229081254","./js/stone2.js":"./js/stone2.js?v=261229081254"}}</script>
 <script>/* 새 버전이 올라왔으면 옛 화면을 버리고 한 번 새로 연다 */
-{const VER='261229080648';fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(async t=>{t=t.trim();let old;try{old=sessionStorage.up;if(!/^\d+$/.test(t)||t===VER||old===t)return;sessionStorage.up=t}catch{return}await fetch(location.href,{cache:'reload'});if(!window.__g||__g.mode==='title')location.reload()}).catch(()=>{})}</script>
-<script type="module" src="js/game.js?v=261229080648"></script>
+{const VER='261229081254';fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(async t=>{t=t.trim();let old;try{old=sessionStorage.up;if(!/^\d+$/.test(t)||t===VER||old===t)return;sessionStorage.up=t}catch{return}await fetch(location.href,{cache:'reload'});if(!window.__g||__g.mode==='title')location.reload()}).catch(()=>{})}</script>
+<script type="module" src="js/game.js?v=261229081254"></script>
 </body>
 </html>

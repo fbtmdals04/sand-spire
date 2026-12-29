@@ -3,7 +3,7 @@ import * as T from './three.bundle.js';
 import {buildWorld,newState,spawn,step,ray,gravAt,down,groundH,spireR,noise,surface} from './world.js';import * as Rank from './rank.js';import {BEAT} from './level.js';
 import * as Snd from './sound.js';
 import {U,SUN,worldMat,desert,sky,canyon,mantas,rideManta,gusts,textures,pieces} from './look.js';
-import {Hero} from './hero.js';import {buildWorld2} from './world2.js';import {Look2} from './look2.js';
+import {Hero} from './hero.js';import {buildWorld2,toFrame} from './world2.js';import {Look2} from './look2.js';
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('sandspire3d.'+k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('sandspire3d.'+k,JSON.stringify(v))}catch{}};
 const mmss=t=>(t/60|0)+':'+String(t%60|0).padStart(2,'0');
@@ -117,7 +117,7 @@ addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!touch){touch=tru
 const letGo=()=>{for(const k in K)K[k]=0;jumps.clear();stick=drag=null;sx=sy=0;$('jump').classList.remove('on')};
 
 /* ── 화면 전환 ── */
-let uiM='';function ui(){if(uiM!==mode){uiM=mode;if(!$('sndp').hidden)sndOpen(false)}$('title').hidden=mode!=='title';$('stop').hidden=mode!=='pause';$('end').hidden=mode!=='end';const p=mode==='play'||mode==='pause';$('hud').hidden=$('rail').hidden=!p;$('pause').hidden=mode!=='play';$('jump').hidden=mode!=='play'||!touch;rest();
+let uiM='';function ui(){if(uiM!==mode){uiM=mode;if(!$('sndp').hidden)sndOpen(false)}$('title').hidden=mode!=='title';$('stop').hidden=mode!=='pause';$('end').hidden=mode!=='end';const p=mode==='play'||mode==='pause';$('hud').hidden=!p;$('rail').hidden=!p||!!W?.void;$('orb').hidden=!p||!W?.void;$('pause').hidden=mode!=='play';$('jump').hidden=mode!=='play'||!touch;rest();
  $('how').textContent=touch?'왼쪽을 밀어 이동, 오른쪽 빈 곳을 끌어 둘러보기. 벽을 향해 점프하면 매달려 올라가요':'WASD 이동, 마우스로 끌어 둘러보기, 스페이스 점프. 벽을 향해 점프하면 매달려 올라가요';
  $('sub').innerHTML=chap===2?'벽과 천장을 걸어<br>별의 심장까지 가세요':'탑을 넘어 별까지 올라가<br>하늘 정거장의 구조선을 찾으세요';$('c1').setAttribute('aria-pressed',chap!==2);$('c2').setAttribute('aria-pressed',chap===2);const b=(chap===2?best2:best).hard;$('best').hidden=!b;if(b)$('best').textContent='내 최고 기록 '+mmss(b);sndUI();const r=load(chap===2?'run2':'run',null);$('cont').hidden=!r||!ready;if(r)$('cont').textContent=`이어서 오르기 (${r.hard?'':'예전 순한맛 '}${chap===2?Math.round(r.max||0)+'%':Math.max(0,Math.round(r.p[1]))+'m'})`;if(S)$('lamp').hidden=S.hard&&!S.prac;$('pick').hidden=!ready||!dev;$('rk').hidden=!Rank.on;$('full').hidden=!document.fullscreenEnabled;if(ready)fpsUI()}
 function put(d){S=newState(W,d.hard);if(W.void){const n=W.drops.length;Object.assign(S,{cp:Math.min(d.cp|0,W.lamps.length-1),clock:d.clock,falls:d.falls,max:d.max,prog:d.prog|0,pt:d.pt,kt:d.kt,prac:!!d.prac,drops:Array.from({length:n},(_,i)=>!!d.drops?.[i])});spawn(W,S);return}let{p,g,v,...o}=d;if(v!==MAPV&&p){let b=null;for(const q of W.path)if(!q.kind&&!q.o.wind&&q.top<=p[1]+.6)b=q;o.cp=0;W.lamps.forEach((L,i)=>{if(L.b&&L.h<=p[1]+.6)o.cp=i});p=b?b.stand.clone().applyMatrix4(b.m).toArray():W.lamps[0].pos.toArray()}Object.assign(S,o,{drops:W.drops.map((_,i)=>!!o.drops?.[i])});if(!S.hard||!g){spawn(W,S)}else{S.p.fromArray(p);S.p.y+=.3;S.g=null;S.peak=S.p.y;S.fl=d.fl|0}}
@@ -159,6 +159,15 @@ $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exi
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();Snd.suspend()}else Snd.resume()});addEventListener('blur',letGo);addEventListener('pagehide',()=>{if(mode==='play')store()});
 
 /* ── 매 프레임 ── */
+/* 2장 진행 고리: 길을 따라 지금 어디쯤인지(at2)를 재서 다섯 칸짜리 고리에 그린다 */
+let at2=0,atk=0,atS=null,atF=0,orbO='',orbA=null;const oA=V(),oB=V(),oP=V();
+function where(){const P=W.path;if(S.g?.path!=null)atk=S.g.path;else if(S!==atS||S.falls!==atF)atk=W.lamps[S.cp].b.path;atS=S;atF=S.falls;if(S.done)return W.N;toFrame(S,S.p,oP);let bd=1e9,r=atk;for(let i=Math.max(0,atk-1);i<=Math.min(P.length-2,atk);i++){oA.copy(P[i].home);oB.copy(P[i+1].home).sub(oA);const t=T.MathUtils.clamp(oP.clone().sub(oA).dot(oB)/oB.lengthSq(),0,1),d=oA.addScaledVector(oB,t).distanceTo(oP);if(d<bd-1e-4){bd=d;r=i+t}}return Math.min(W.N-.6,Math.max(r,atk-(S.g?.45:1)))}
+const arc=(a,b)=>{const p=t=>{const q=t*6.28318-1.5708;return(Math.cos(q)*39).toFixed(2)+' '+(Math.sin(q)*39).toFixed(2)};return b-a<.002?'':`M${p(a)}A39 39 0 ${b-a>.5?1:0} 1 ${p(b)}`};
+function orb(dt){const w=where();at2=Math.abs(w-at2)>6?w:at2+(w-at2)*Math.min(1,dt*9);const L=W.lamps.map(l=>l.b.path),G=.011;
+ if(!orbA){$('oseg').innerHTML=L.map((_,i)=>`<path class="t"/><path class="h"/><path class="f"/>`).join('');orbA=[...$('oseg').children];L.forEach((a,i)=>orbA[i*3].setAttribute('d',arc(a/W.N+G,(L[i+1]??W.N)/W.N-G)))}
+ const hi=Math.max(at2,S.max/100*W.N),z=L.findLastIndex(a=>atk>=a),k=Math.round(at2*8)+'|'+Math.round(hi*4)+'|'+z;if(k===orbO)return;orbO=k;
+ L.forEach((a,i)=>{const s=a/W.N+G,e=(L[i+1]??W.N)/W.N-G;orbA[i*3+1].setAttribute('d',arc(s,Math.min(e,hi/W.N)));orbA[i*3+2].setAttribute('d',arc(s,Math.min(e,at2/W.N)))});
+ $('ome').setAttribute('transform',`rotate(${(at2/W.N*360).toFixed(1)})`);$('ozn').textContent=Math.max(0,z)+1;$('onm').textContent=W.lamps[Math.max(0,z)].name}
 let wide=1,danK=0,heart=0;const DT=1/120,camT=V(),dir=V(),o1=V(),o2=V(),M4=new T.Matrix4(),Q0=new T.Quaternion(),pp=V();let acc=0,last=0,beatN=0,trailT=0,hudT='',saveT=0,slow=0,fast=0;
 function tick(dt){time+=dt;U.time.value=time;lock=Math.max(0,lock-dt*.85);
  if(mode==='play'){acc+=dt;let ix=(K.r-K.l)+sx,iy=(K.u-K.d)-sy;const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}if(l>=.12)S[stick?'pt':'kt']=(S[stick?'pt':'kt']||0)+dt;/* 손가락으로 움직인 시간, 키보드로 움직인 시간 */if(l<.12||S.done||lock>.25)ix=iy=0;const c=Math.cos(yaw),s=Math.sin(yaw),I={x:s*iy-c*ix,z:c*iy+s*ix,j:!!K.j||jumps.size>0,jp:!!K.jp&&!S.done&&lock<=.25};
@@ -194,8 +203,8 @@ function tick(dt){time+=dt;U.time.value=time;lock=Math.max(0,lock-dt*.85);
  skyO.far.position.copy(cam.position);skyO.storm.position.y=125-cam.position.y;motes.position.set(cam.position.x-20,cam.position.y-20,cam.position.z-20);
  const f=mode==='title'?o2.set(14,8,-8):o2.copy(S.p);sun.target.position.copy(f);sun.position.copy(f).addScaledVector(SUN,75);
  R.render(scene,cam);
- if(mode!=='title'){const m=Math.max(0,Math.round(W.void?S.prog/W.N*100:S.p.y)),n=S.drops.filter(Boolean).length,s=m+mmss(S.clock)+n+S.cp;if(s!==hudT){hudT=s;$('m').firstChild.data=m;$('m').lastChild.textContent=W.void?'%':'m';$('tm').textContent=mmss(S.clock);$('dr').textContent=n+'/'+W.drops.length;$('rail').querySelectorAll('b').forEach((e,i)=>e.classList.toggle('on',i<W.lamps.length?i<=S.cp:S.done))}
-  $('rail').children[0].style.height=Math.min(100,S.max/W.top*100)+'%';$('rail').children[1].style.bottom=T.MathUtils.clamp(W.void?(S.g?.path??S.prog)/W.N*100:S.p.y/W.top*100,0,100)+'%'}
+ if(mode!=='title'){if(W.void)orb(dt);const m=Math.max(0,Math.round(W.void?at2/W.N*100:S.p.y)),n=S.drops.filter(Boolean).length,s=m+mmss(S.clock)+n+S.cp+(W.void?'|'+Math.max(m,Math.round(S.max)):'');if(s!==hudT){hudT=s;$('hi').textContent=W.void?'최고 '+Math.max(m,Math.round(S.max))+'%':'';$('m').firstChild.data=m;$('m').lastChild.textContent=W.void?'%':'m';$('tm').textContent=mmss(S.clock);$('dr').textContent=n+'/'+W.drops.length;$('rail').querySelectorAll('b').forEach((e,i)=>e.classList.toggle('on',i<W.lamps.length?i<=S.cp:S.done))}
+  $('rail').children[0].style.height=Math.min(100,S.max/W.top*100)+'%';$('rail').children[1].style.bottom=T.MathUtils.clamp(S.p.y/W.top*100,0,100)+'%'}
  Snd.update(dt,{ch2:!!W.void,tf:S.tf??1,mode,k:W.void?.35:Math.min(1,Math.max(0,S.p.y/W.top)),vy:S.v.y,sp:Math.hypot(S.v.x,S.v.z),air:!S.g&&!S.climb&&!S.wind,gust:!!S.wind||S.g?.name==='manta'&&S.g.u>0&&S.g.u<1,zone:S.cp,done:S.done})}
 /* 느린 기기에서는 해상도 → 그림자 순서로 자동 절약 */
 let shLow=false;function shadow(low){const n=low?1024:touch?1536:2048;shLow=low;if(sun.shadow.map?.width===n)return;const old=sun.shadow.map,d=new T.DepthTexture(n,n,T.UnsignedIntType);d.compareFunction=T.LessEqualCompare;d.minFilter=d.magFilter=T.LinearFilter;
