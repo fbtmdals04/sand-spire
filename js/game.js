@@ -101,7 +101,7 @@ const MAPV=3,store=()=>{if(S&&!S.done&&S.clock>3)save(rk(),{prog:S.prog,v:MAPV,h
 
 /* ── 조작 ── */
 const K={u:0,d:0,l:0,r:0,j:0,jp:0},MAP={ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
-let zm=1,yaw=0,pitch=.3,look=9,dist=6,stick=null,sx=0,sy=0,drag=null;const jumps=new Set();
+let zt=T.MathUtils.clamp(+load('zoom',1)||1,.36,1.9),zm=zt,yaw=0,pitch=.3,look=9,dist=6,stick=null,sx=0,sy=0,drag=null;const jumps=new Set();
 addEventListener('keydown',e=>{if(e.repeat)return;if(MAP[e.code])K[MAP[e.code]]=1;else if(e.code==='Space'){if(mode==='play'){K.j=K.jp=1;e.preventDefault()}}else if(e.code==='Escape'||e.code==='KeyP'){if(mode==='play')pause();else if(mode==='pause')resume()}});
 addEventListener('keyup',e=>{if(MAP[e.code])K[MAP[e.code]]=0;if(e.code==='Space')K.j=0});
 const knob=()=>{$('stick').firstElementChild.style.transform=`translate(${sx*46}px,${sy*46}px)`};
@@ -110,6 +110,8 @@ cv.addEventListener('pointerdown',e=>{if(mode!=='play')return;e.preventDefault()
  else if(!drag)drag={id:e.pointerId,x:e.clientX,y:e.clientY}});
 cv.addEventListener('pointermove',e=>{if(stick?.id===e.pointerId){let x=(e.clientX-stick.x)/58,y=(e.clientY-stick.y)/58;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}sx=x;sy=y;knob()}
  if(drag?.id===e.pointerId){const k=e.pointerType==='mouse'?.0055:.0068;yaw-=(e.clientX-drag.x)*k;pitch=T.MathUtils.clamp(pitch+(e.clientY-drag.y)*k*.8,-.75,1.25);drag.x=e.clientX;drag.y=e.clientY;look=0}});
+/* 마우스 휠: 위로 굴리면 가까이, 아래로 굴리면 멀리 */
+cv.addEventListener('wheel',e=>{if(mode!=='play')return;e.preventDefault();const d=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);zt=T.MathUtils.clamp(zt*Math.exp(T.MathUtils.clamp(d,-240,240)*.0012),.36,1.9);clearTimeout(zSave);zSave=setTimeout(()=>save('zoom',Math.round(zt*100)/100),400)},{passive:false});let zSave=0;
 const up=e=>{if(stick?.id===e.pointerId){stick=null;sx=sy=0;rest()}if(drag?.id===e.pointerId)drag=null;if(jumps.delete(e.pointerId)&&!jumps.size)$('jump').classList.remove('on')};
 for(const n of['pointerup','pointercancel'])addEventListener(n,up);
 $('jump').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jumps.add(e.pointerId);K.jp=1;$('jump').classList.add('on')});
@@ -120,7 +122,7 @@ const letGo=()=>{for(const k in K)K[k]=0;jumps.clear();stick=drag=null;sx=sy=0;$
 /* ── 화면 전환 ── */
 let who=+load('who',0)|0,my=false;const wear=()=>{const w=who===2&&!my?0:who;hero?.set(w);L2?.gh.set(w);$('h2').hidden=!my;$('whos').classList.toggle('three',my);for(const n of[0,1,2])$('h'+n).setAttribute('aria-pressed',n===w)};for(const n of[0,1,2])$('h'+n).onclick=()=>{who=n;save('who',n);wear()};
 let uiM='';function ui(){if(uiM!==mode){uiM=mode;if(!$('sndp').hidden)sndOpen(false)}$('title').hidden=mode!=='title';$('stop').hidden=mode!=='pause';$('end').hidden=mode!=='end';const p=mode==='play'||mode==='pause';$('hud').hidden=!p;$('rail').hidden=!p||!!W?.void;$('orb').hidden=!p||!W?.void;$('pause').hidden=mode!=='play';$('jump').hidden=mode!=='play'||!touch;rest();
- $('how').textContent=touch?'왼쪽을 밀어 이동, 오른쪽 빈 곳을 끌어 둘러보기. 벽을 향해 점프하면 매달려 올라가요':'WASD 이동, 마우스로 끌어 둘러보기, 스페이스 점프. 벽을 향해 점프하면 매달려 올라가요';
+ $('how').textContent=touch?'왼쪽을 밀어 이동, 오른쪽 빈 곳을 끌어 둘러보기. 벽을 향해 점프하면 매달려 올라가요':'WASD 이동, 마우스로 끌어 둘러보기, 휠로 확대와 축소, 스페이스 점프. 벽을 향해 점프하면 매달려 올라가요';
  $('sub').innerHTML=chap===2?'벽과 천장을 걸어 <br>별의 심장까지 가세요':'탑을 넘어 별까지 올라가 <br>하늘 정거장의 구조선을 찾으세요';$('c2').hidden=!open2();$('chs').classList.toggle('one',!open2());$('c1').setAttribute('aria-pressed',chap!==2);$('c2').setAttribute('aria-pressed',chap===2);const b=(chap===2?best2:best).hard;$('best').hidden=!b;if(b)$('best').textContent='내 최고 기록 '+mmss(b);sndUI();const r=load(chap===2?'run2':'run',null);$('cont').hidden=!r||!ready;if(r)$('cont').textContent=`이어서 오르기 (${r.hard?'':'예전 순한맛 '}${chap===2?Math.round(r.max||0)+'%':Math.max(0,Math.round(r.p[1]))+'m'})`;if(S)$('lamp').hidden=S.hard&&!S.prac;$('pick').hidden=!ready||!dev;$('rk').hidden=!Rank.on;$('full').hidden=!document.fullscreenEnabled;if(ready)fpsUI()}
 function put(d){S=newState(W,d.hard);if(W.void){const n=W.drops.length;Object.assign(S,{cp:Math.min(d.cp|0,W.lamps.length-1),clock:d.clock,falls:d.falls,max:d.max,prog:d.prog|0,pt:d.pt,kt:d.kt,prac:!!d.prac,drops:Array.from({length:n},(_,i)=>!!d.drops?.[i])});spawn(W,S);return}let{p,g,v,...o}=d;if(v!==MAPV&&p){let b=null;for(const q of W.path)if(!q.kind&&!q.o.wind&&q.top<=p[1]+.6)b=q;o.cp=0;W.lamps.forEach((L,i)=>{if(L.b&&L.h<=p[1]+.6)o.cp=i});p=b?b.stand.clone().applyMatrix4(b.m).toArray():W.lamps[0].pos.toArray()}Object.assign(S,o,{drops:W.drops.map((_,i)=>!!o.drops?.[i])});if(!S.hard||!g){spawn(W,S)}else{S.p.fromArray(p);S.p.y+=.3;S.g=null;S.peak=S.p.y;S.fl=d.fl|0}}
 function enter(){letGo();mode='play';yaw=S.face;pitch=.26;camT.copy(S.p);dist=4;look=9;lock=0;hero.reset();hero.down=0;beam.material.uniforms.a.value=0;ui()}
@@ -207,7 +209,7 @@ function tick(dt){time+=dt;U.time.value=time;lock=Math.max(0,lock-dt*.85);
  // 카메라
  if(mode==='title'){const a=.42+Math.sin(time*.05)*.16,wd=cam.aspect>1,D=wd?50:62;o1.set(Math.sin(a)*D,0,-Math.cos(a)*D);cam.position.copy(o1);cam.position.y=groundH(o1.x,o1.z)+(wd?3.2:3.6);cam.lookAt(0,wd?26:24,0);if(wd)cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.17,0,innerWidth,innerHeight);tone(8)}
  else{if(cam.view?.enabled)cam.clearViewOffset();camT.x+=(S.p.x-camT.x)*Math.min(1,dt*16);camT.z+=(S.p.z-camT.z)*Math.min(1,dt*16);camT.y+=(S.p.y-camT.y)*Math.min(1,dt*(S.v.y<-12?16:8));
-  if(S.done)yaw+=dt*.35;const lowG=gravAt(W,S.p.y)<20;wide+=((S.fly>0?1.9:lowG?1.3:1)-wide)*Math.min(1,dt*2);const far0=(S.done?8:cam.aspect<.8?6.6:5.4)*zm*wide,cp=Math.cos(pitch);dir.set(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);o1.copy(camT);o1.y+=1.42;const r=W.void?L2.clear(o1,dir,far0+.4,S):ray(W,o1,dir,far0+.4,true),want=Math.max(1.1,r?r.d-.35:far0);dist+=(want-dist)*Math.min(1,dt*(want<dist?22:3.5));
+  if(S.done)yaw+=dt*.35;const z0=zm;zm+=(zt-zm)*Math.min(1,dt*10);const lowG=gravAt(W,S.p.y)<20;wide+=((S.fly>0?1.9:lowG?1.3:1)-wide)*Math.min(1,dt*2);const far0=(S.done?8:cam.aspect<.8?6.6:5.4)*zm*wide,cp=Math.cos(pitch);dir.set(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);o1.copy(camT);o1.y+=1.42;const r=W.void?L2.clear(o1,dir,far0+.4,S):ray(W,o1,dir,far0+.4,true),want=Math.max(1.1,r?r.d-.35:far0);if(zm!==z0)dist=Math.max(Math.min(dist,want),Math.min(dist*zm/z0,want));dist+=(want-dist)*Math.min(1,dt*(want<dist?22:3.5));
   cam.position.copy(o1).addScaledVector(dir,dist);const gy=W.void?-1e9:groundH(cam.position.x,cam.position.z)+.35;if(cam.position.y<gy)cam.position.y=gy;if(shake>0){shake=Math.max(0,shake-dt*1.6);cam.position.x+=(Math.random()-.5)*shake*.5;cam.position.y+=(Math.random()-.5)*shake*.5}
   cam.lookAt(o1.x,o1.y+.12,o1.z);hero.show(dist>1.15);tone(camT.y)}
  if(W.void)L2.update(dt,S,cam.position,time,mode);
@@ -238,5 +240,5 @@ let run=true;function frame(now){const raw=(now-last)/1000||0;last=now;tune1(raw
 const TOTAL=3.4e6;let got=0;async function blobOf(u){const r=await fetch(u);if(!r.ok)throw Error(u);const rd=r.body.getReader(),ch=[];for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('start').textContent='불러오는 중 '+Math.min(99,got/TOTAL*100|0)+'%'}return new Blob(ch,{type:/jpg$/.test(u)?'image/jpeg':'application/json'})}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>W&&!W.void&&(mode==='play'||mode==='pause')?{v:MAPV,hard:S.hard,cp:S.cp,p:S.p.toArray(),g:!!S.g,clock:S.clock,t:S.t,falls:S.falls,max:S.max,drops:S.drops,fl:S.fl,prac:!!S.prac}:{});
 async function boot(d){ui();try{const[data]=await Promise.all([blobOf('data/props.json').then(async b=>JSON.parse(await b.text())),textures(blobOf)]);$('start').textContent='사막을 만드는 중';await new Promise(r=>setTimeout(r,30));buildScene(data);quality();R.compile(scene,cam);ready=true;$('start').disabled=false;$('start').textContent='시작';S=newState(W,hard);ui();if(d?.clock>0){put(d);enter();mode='pause';ui()}requestAnimationFrame(frame)}catch(e){console.error(e);$('start').textContent='불러오지 못했어요. 새로고침해 주세요'}}
-window.__g={set zm(v){zm=v;dist=v*5.4},hero:()=>hero,cam3:cam,get S(){return S},get W(){return W},K,tick,R,set run(v){run=v},cam:(y,p)=>{yaw=y;pitch=p;look=0},get mode(){return mode},put,enter,V};
+window.__g={set zm(v){zm=zt=v;dist=v*5.4},hero:()=>hero,cam3:cam,get S(){return S},get W(){return W},K,tick,R,set run(v){run=v},cam:(y,p)=>{yaw=y;pitch=p;look=0},get mode(){return mode},put,enter,V};
 hot?.ready?hot.ready(boot):boot(hot?.data);
