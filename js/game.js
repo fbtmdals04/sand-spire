@@ -134,8 +134,8 @@ function finish(){if(!S.done||mode!=='play')return;const k=S.hard?'hard':'soft',
 
 $('rk').onclick=()=>Rank.open(chap===2);$('rk2').onclick=()=>Rank.open(W.void);for(const n of[1,2])$('c'+n).onclick=()=>{chap=n;save('chap',n);ui()};
 $('start').onclick=$('re').onclick=$('again').onclick=()=>begin(0);$('pick').onclick=()=>zones(true);$('zback').onclick=()=>zones(false);$('cont').onclick=()=>{const d=load(chap===2?'run2':'run',null);if(!d)return;audio();use(chap);if(!d.hard)d.prac=true;put(d);enter()};$('pause').onclick=pause;$('resume').onclick=resume;$('home').onclick=$('home2').onclick=title;
-const sndOpen=on=>{if(!on&&$('sndp').contains(document.activeElement))document.activeElement.blur();$('sndp').hidden=!on;$('mute').setAttribute('aria-expanded',on);sndUI()};
-function sndUI(){for(const i of['vm','qm'])$(i).value=volM;for(const i of['vs','qs'])$(i).value=volS;$('qmo').textContent=volM;$('qso').textContent=volS;const q=muted||!volM&&!volS;$('wv').style.opacity=q?0:1;$('wx').style.opacity=q?1:0;$('off').textContent=muted?'소리 켜기':'소리 끄기'}
+const sndOpen=on=>{if(!on&&$('sndp').contains(document.activeElement))document.activeElement.blur();$('sndp').hidden=!on;sndUI()};
+function sndUI(){for(const i of['vm','qm'])$(i).value=volM;for(const i of['vs','qs'])$(i).value=volS;$('qmo').textContent=volM;$('qso').textContent=volS;const q=muted||!volM&&!volS;$('wv').style.opacity=q?0:1;$('wx').style.opacity=q?1:0}
 $('lamp').onclick=()=>{spawn(W,S);yaw=S.face;hero.reset();resume()};for(const i of['vm','qm','vs','qs']){const e=$(i),m=i[1]==='m';e.oninput=()=>{if(m)save('volM',volM=+e.value);else save('volS',volS=+e.value);if(muted)save('mute',muted=false);vols();sndUI()};e.onchange=()=>{if(!m)sfx('s_wood',1);e.blur()}}addEventListener('click',e=>{if(e.target.closest?.('button'))sfx('tap',1)},true);
 /* 내 음악: 기기에 있는 파일을 이 기기 안에서만 재생 */
 const idb=(m,f)=>new Promise((ok,no)=>{const q=indexedDB.open('sandspire',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>no();q.onsuccess=()=>{const t=q.result.transaction('f',m),x=f(t.objectStore('f'));t.oncomplete=()=>ok(x.result);t.onerror=()=>no()}});let mine=null;
@@ -144,8 +144,15 @@ $('mine').onclick=()=>{if(mine){mine=null;Snd.custom(null);mineUI();idb('readwri
 $('file').onchange=()=>{const f=$('file').files[0];$('file').value='';if(!f)return;if(!/^(audio|video)\//.test(f.type)&&!/\.(mp3|m4a|ogg|wav|flac|aac)$/i.test(f.name)){toast('음악 파일이 아니에요','mp3, m4a, wav 파일을 골라 주세요');return}mine=f;Snd.custom(f);mineUI();idb('readwrite',o=>o.put(f,'music')).catch(()=>{})};
 $('qual').onclick=()=>{qual={auto:'high',high:'low',low:'auto'}[qual];save('qual',qual);save('auto',null);save('autoH',null);quality()};
 /* 스피커 단추: 놀이 중에도 멈추지 않고 소리를 맞춘다 */
-const hush=()=>{muted=!muted;save('mute',muted);vols();sndUI();if(mode==='play')document.activeElement?.blur()};
-$('mute').onclick=()=>{audio();if(mode==='pause')return hush();/* 쉬는 화면에는 막대가 이미 있어서 켜고 끄기만 */sndOpen($('sndp').hidden);if(mode==='play')$('mute').blur()};$('off').onclick=hush;
+const hush=()=>{audio();muted=!muted;save('mute',muted);vols();sndUI()};
+/* 누르면 켜고 끄기. 막대 창은 마우스를 올리거나(컴퓨터) 길게 누르면(폰) 열린다. 쉬는 화면에는 막대가 이미 있다 */
+let sndT=0,holdT=0,held=false;const later=()=>{clearTimeout(sndT);sndT=setTimeout(()=>sndOpen(false),350)},sb=$('mute');
+sb.onclick=()=>{if(held){held=false;return}hush()};
+for(const e of[sb,$('sndp')]){e.addEventListener('pointerenter',v=>{if(v.pointerType!=='mouse')return;clearTimeout(sndT);if(mode!=='pause')sndOpen(true)});e.addEventListener('pointerleave',v=>{if(v.pointerType==='mouse'&&!v.buttons)later()})}
+addEventListener('pointerup',v=>{if(v.pointerType==='mouse'&&!$('sndp').hidden&&!v.target.closest?.('#sndp,#mute'))later()});
+sb.addEventListener('pointerdown',v=>{held=false;if(v.pointerType==='mouse'||mode==='pause')return;clearTimeout(holdT);holdT=setTimeout(()=>{held=true;audio();sndOpen(true)},420)});for(const n of['pointerup','pointercancel','pointerleave'])sb.addEventListener(n,()=>clearTimeout(holdT));
+/* 위쪽 단추를 마우스나 손가락으로 누른 뒤에는 선택 표시(파란 테두리)를 남기지 않는다 */
+$('tools').addEventListener('click',e=>{if(e.detail)document.activeElement?.blur?.()});
 addEventListener('pointerdown',e=>{if(!$('sndp').hidden&&!e.target.closest?.('#sndp,#mute'))sndOpen(false)},true);
 for(const n of['keydown','keyup'])$('sndp').addEventListener(n,e=>{if(n==='keydown'&&e.key==='Escape'){sndOpen(false);$('mute').focus()}if(n==='keydown')e.stopPropagation()});
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen({navigationUI:'hide'})}}catch{}};
