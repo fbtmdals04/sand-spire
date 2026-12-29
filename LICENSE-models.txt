@@ -5,5 +5,3 @@ Music: two original pieces composed and rendered in code for this game
 Hero, tower, dunes, canyons, ruins, creatures, sky, sand/cloth textures: made in code for this game
 Engine: three.js (MIT), three-mesh-bvh (MIT)
 IShowSpeed model: "IShowSpeed - Fortnite Skin" by GatoBugadoBR, CC BY 4.0 - https://sketchfab.com/3d-models/ishowspeed-fortnite-skin-82d49c262ff249d4a0290943d6af1993 (simplified, re-posed)
-Spider-Man model: "The Amazing Spider-Man 2 Spider-Man" by fredbear1211, CC BY 4.0 - https://sketchfab.com/3d-models/the-amazing-spider-man-2-spider-man-def66432d0434cceb2e2ad260a94b5af (re-posed)
-Iron Man model: "Iron Man" by Grant Riley, CC BY-NC 4.0 (non-commercial only) - https://sketchfab.com/3d-models/iron-man-69dde1ad49e94852984e3d83928efd65 (simplified, rigged, re-posed)

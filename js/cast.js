@@ -1,5 +1,5 @@
 /* 기본 캐릭터 모델: data/hero_*.bin 하나에 정점과 그림이 함께 들어 있다. 고른 캐릭터만 받아 온다 */
-export const CAST=[{id:1,file:'speed',name:'IShowSpeed'},{id:101,file:'spider',name:'스파이더맨'},{id:102,file:'iron',name:'아이언맨'}];
+export const CAST=[{id:1,file:'speed',name:'IShowSpeed'}];
 const got={};
 /* 파일을 풀어 mine.js 의 open() 이 받는 모양으로 돌려준다 */
 async function read(c){const r=await fetch(`data/hero_${c.file}.bin?v=1`);if(!r.ok)throw Error('hero '+r.status);const b=await r.arrayBuffer(),hl=new Uint32Array(b,0,1)[0],h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,hl))),n=h.n;let o=4+hl;
