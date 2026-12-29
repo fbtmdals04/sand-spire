@@ -30,6 +30,7 @@ h1,h2,#m{font-family:Hahmlet,"Noto Serif KR",serif;font-weight:800;line-height:1
 .big{background:var(--water);color:#0c2b2e;font-size:20px;min-height:58px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg button{background:#fff3dc1f;font-size:16px;padding:10px 8px;line-height:1.35}
+.who button{display:flex;align-items:center;justify-content:center;gap:9px;padding:6px 8px;text-align:left}.who img{border-radius:12px;flex:none}.who button span{word-break:keep-all}@media(max-width:460px){.who button{flex-direction:column;text-align:center;gap:4px;padding:8px 6px}.who img{width:56px;height:56px}}@media(max-height:480px) and (min-aspect-ratio:1/1){#title .go{padding-block:14px 12px;gap:8px}#title h1{font-size:34px}#title #sub br{display:none}.who img{width:40px;height:40px}}
 .seg button small{display:block;font-weight:500;font-size:13px}
 .seg button[aria-pressed=true]{background:#fff3dc;color:var(--deep)}
 .soft{background:#fff3dc24}#how,#best{font-size:14px}
@@ -44,8 +45,9 @@ dl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:4px 0}dt{font-s
 </style>
 <div class="panel" id="title">
 <div class="go">
-<h1>승탑의 전설</h1><p id="sub">탑을 넘어 별까지 올라가<br>하늘 정거장의 구조선을 찾으세요</p>
+<h1>승탑의 전설</h1><p id="sub">탑을 넘어 별까지 올라가 <br>하늘 정거장의 구조선을 찾으세요</p>
 <div class="seg"><button id="c1" aria-pressed="true">1장 모래첨탑<small>별까지 오르기</small></button><button id="c2" aria-pressed="false">2장 뒤집힌 별<small>중력이 도는 세계</small></button></div>
+<div class="seg who" role="group" aria-label="캐릭터 고르기"><button id="h0" aria-pressed="true"><img src="data/who0.jpg" alt="" width="52" height="52"><span>여행자<small>망토와 등불</small></span></button><button id="h1" aria-pressed="false"><img src="data/who1.jpg" alt="" width="52" height="52"><span>아이쇼스피드<small>팬 캐릭터</small></span></button></div>
 <button class="big" id="start" disabled>불러오는 중</button>
 <button class="soft" id="cont" hidden>이어서 오르기</button>
 <button class="soft" id="pick" hidden>구역 골라 시작</button>
@@ -97,9 +99,9 @@ dl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:4px 0}dt{font-s
 <div class="panel box" id="zones" hidden><div><h2>어디서 시작할까요?</h2><p>개발자 버전이에요. 모든 구역이 열려 있어요.<br>최고 기록은 처음부터 올라야 남아요.</p><div id="zlist"></div><button class="soft" id="zback">돌아가기</button></div></div>
 <div class="panel box" id="rank" hidden><div><h2>순위표</h2><div class="seg" id="rch"><button id="rc1">1장 모래첨탑</button><button id="rc2">2장 뒤집힌 별</button></div><form id="rname"><label for="rin">순위에 보일 닉네임이에요. 누구나 볼 수 있으니 실명은 피해 주세요.</label><input id="rin" maxlength="12" autocomplete="off" placeholder="12자까지"><button class="big">저장</button></form><button class="soft" id="rchg" hidden></button><p id="rmsg"></p><ol id="rlist"></ol><button class="soft" id="rback">돌아가기</button></div></div>
 <div class="panel box" id="end" hidden><div><h2 id="eh">구조선에 닿았어요!</h2><p id="etext"></p><dl><div><dt>시간</dt><dd id="et"></dd></div><div><dt>추락</dt><dd id="ef"></dd></div><div><dt>물방울</dt><dd id="ed"></dd></div></dl><button class="soft" id="rk2" hidden>순위표 보기</button><button class="big" id="re">다시 오르기</button><button class="soft" id="home2">첫 화면</button></div></div>
-<script type="importmap">{"imports":{"./js/three.bundle.js":"./js/three.bundle.js?v=261229081254","./js/world.js":"./js/world.js?v=261229081254","./js/rank.js":"./js/rank.js?v=261229081254","./js/config.js":"./js/config.js?v=261229081254","./js/level.js":"./js/level.js?v=261229081254","./js/sound.js":"./js/sound.js?v=261229081254","./js/look.js":"./js/look.js?v=261229081254","./js/hero.js":"./js/hero.js?v=261229081254","./js/world2.js":"./js/world2.js?v=261229081254","./js/look2.js":"./js/look2.js?v=261229081254","./js/stone2.js":"./js/stone2.js?v=261229081254"}}</script>
+<script type="importmap">{"imports":{"./js/three.bundle.js":"./js/three.bundle.js?v=261229084316","./js/world.js":"./js/world.js?v=261229084316","./js/rank.js":"./js/rank.js?v=261229084316","./js/config.js":"./js/config.js?v=261229084316","./js/level.js":"./js/level.js?v=261229084316","./js/sound.js":"./js/sound.js?v=261229084316","./js/look.js":"./js/look.js?v=261229084316","./js/hero.js":"./js/hero.js?v=261229084316","./js/speed.js":"./js/speed.js?v=261229084316","./js/world2.js":"./js/world2.js?v=261229084316","./js/look2.js":"./js/look2.js?v=261229084316","./js/stone2.js":"./js/stone2.js?v=261229084316"}}</script>
 <script>/* 새 버전이 올라왔으면 옛 화면을 버리고 한 번 새로 연다 */
-{const VER='261229081254';fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(async t=>{t=t.trim();let old;try{old=sessionStorage.up;if(!/^\d+$/.test(t)||t===VER||old===t)return;sessionStorage.up=t}catch{return}await fetch(location.href,{cache:'reload'});if(!window.__g||__g.mode==='title')location.reload()}).catch(()=>{})}</script>
-<script type="module" src="js/game.js?v=261229081254"></script>
+{const VER='261229084316';fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(async t=>{t=t.trim();let old;try{old=sessionStorage.up;if(!/^\d+$/.test(t)||t===VER||old===t)return;sessionStorage.up=t}catch{return}await fetch(location.href,{cache:'reload'});if(!window.__g||__g.mode==='title')location.reload()}).catch(()=>{})}</script>
+<script type="module" src="js/game.js?v=261229084316"></script>
 </body>
 </html>
