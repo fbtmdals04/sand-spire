@@ -91,7 +91,7 @@ function setF(W,S,q,p){S.F.q.copy(q).normalize();S.F.p.copy(p);setFrame(S.F);for
 const loc=(S,P,o)=>o.copy(P).sub(S.F.p).applyQuaternion(_q.copy(S.F.q).invert());
 export const toFrame=(S,l,o)=>o.copy(l).applyQuaternion(S.F.q).add(S.F.p);
 function spawn2(W,S){S.F??={q:new T.Quaternion(),p:V()};const L=W.lamps[S.cp];_q.setFromRotationMatrix(new T.Matrix4().makeBasis(V().crossVectors(L.up,L.fw),L.up,L.fw)).invert();
- const q=_q.clone(),p=V();S.turn=null;S.tr=[];S.et=0;S.chase=0;S.tf=1;S.trig=null;for(const b of W.bodies){if(b.name==='dark'||b.path>=W.c0){b.ft=0;b.solid=true;b.pos.copy(b.home)}if(b.o.door)b.solid=false}W.echo.solid=false;W.echo.pos.set(0,-999,0);for(const k in W.open)W.open[k]=0;
+ const q=_q.clone(),p=V();S.turn=null;S.tr=[];S.et=0;S.chase=0;S.fr=0;S.lp=0;W.gap=9;S.tf=1;S.trig=null;for(const b of W.bodies){if(b.name==='dark'||b.path>=W.c0){b.ft=0;b.solid=true;b.pos.copy(b.home)}if(b.o.door)b.solid=false}W.echo.solid=false;W.echo.pos.set(0,-999,0);for(const k in W.open)W.open[k]=0;
  setF(W,S,q,p);motion(W,S);toFrame(S,L.pos,S.p);S.p.y+=.02;S.v.set(0,0,0);S.g=L.b;S.climb=null;S.peak=S.p.y;S.base=S.p.y;S.air=0;S.fly=0;S.lt=0;S.fl=0;S.face=0;S.side0=null;S.prog??=0}
 /* ── 움직이는 것들: 별의 좌표에서 자리를 정한다 ── */
 function motion(W,S){for(const b of W.bodies){const m=b.o.mot;if(!m)continue;if(m.spin)b.q.copy(b.q0).premultiply(_q.setFromAxisAngle(b.up,(S.t/m.spin+m.ph)*6.2832));else b.pos.copy(b.home).addScaledVector(b[m.ax==='up'?'up':m.ax==='fw'?'fw':'rt'],Math.sin((S.t/m.t+(m.ph||0))*6.2832)*m.a);place(b)}}
@@ -119,7 +119,7 @@ function mid(W,S,I,dt){
  for(const b of W.plates){let on=S.g===b;if(S.ec&&S.ec.p.distanceTo(b.home)<1.05)on=true;const w=W.open[b.pid]||0;W.open[b.pid]=on?.25:Math.max(0,w-dt);if(on&&!w)S.ev.push(['plate',b])}
  for(const b of W.doors)b.solid=(W.open[b.o.door]||0)>0;
  // 무너지는 길
- if(Z===4&&!S.done){const c=W.lamps[S.cp].b.path;if(!S.chase){if(S.g&&S.g.path>c){S.chase=1e-6;S.ev.push(['chase'])}}else S.chase+=dt;W.front=S.chase?c-1.6+S.chase*(W.rate||(S.hard?.68:.58)):-1;for(let i=c;i<W.N;i++){const b=W.path[i];if(!b.ft&&W.front>=i){b.ft=1e-6;S.ev.push(['crumble',b])}if(b.ft>0){b.ft+=dt;const k=b.ft-.35;if(k>0){b.solid=k<.12;b.pos.copy(b.home).addScaledVector(b.up,-7*k*k)}place(b)}}}else W.front=-1;
+ if(Z===4&&!S.done){const c=W.lamps[S.cp].b.path;if(S.g&&S.g.path>=c)S.lp=S.g.path;if(!S.chase){if(S.g&&S.g.path>c){S.chase=1e-6;S.fr=c-1;S.ev.push(['chase'])}}else{S.chase+=dt;/* 내가 앞서갈수록 빨라져서 늘 바로 뒤에 붙는다. 느린 사람에게는 기본 속도 */const gap=S.lp-S.fr;S.fr+=dt*Math.min(1.9,(W.rate||(S.hard?.66:.54))+.42*Math.max(0,gap-1.9))}W.front=S.chase?S.fr:-1;W.gap=S.chase?S.lp-S.fr:9;for(let i=c;i<W.N;i++){const b=W.path[i];if(!b.ft&&W.front>=i){b.ft=1e-6;S.ev.push(['crumble',b])}if(b.ft>0){b.ft+=dt;const k=b.ft-.35;if(k>0){b.solid=k<.12;b.pos.copy(b.home).addScaledVector(b.up,-7*k*k)}place(b)}}}else W.front=-1,W.gap=9;
  return false}
 function die(W,S,why){S.falls++;if(S.hard&&!S.prac){S.cp=0;S.prog=0}/* 죽으면 맨 처음부터. 개발자 버전의 골라 시작한 판만 마지막 등불에서 */spawn2(W,S);S.ev.push(['back',why])}
 function post(W,S){if(S.g){S.base=S.p.y;if(S.g.path!=null){S.prog=Math.max(S.prog,S.g.path);S.max=Math.max(S.max,S.prog/W.N*100)}}else S.base=Math.max(S.base,S.climb?S.p.y:-1e9);

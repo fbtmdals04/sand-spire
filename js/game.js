@@ -159,7 +159,7 @@ $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exi
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();Snd.suspend()}else Snd.resume()});addEventListener('blur',letGo);addEventListener('pagehide',()=>{if(mode==='play')store()});
 
 /* ── 매 프레임 ── */
-let wide=1;const DT=1/120,camT=V(),dir=V(),o1=V(),o2=V(),M4=new T.Matrix4(),Q0=new T.Quaternion(),pp=V();let acc=0,last=0,beatN=0,trailT=0,hudT='',saveT=0,slow=0,fast=0;
+let wide=1,danK=0,danO='0',heart=0;const DT=1/120,camT=V(),dir=V(),o1=V(),o2=V(),M4=new T.Matrix4(),Q0=new T.Quaternion(),pp=V();let acc=0,last=0,beatN=0,trailT=0,hudT='',saveT=0,slow=0,fast=0;
 function tick(dt){time+=dt;U.time.value=time;lock=Math.max(0,lock-dt*.85);
  if(mode==='play'){acc+=dt;let ix=(K.r-K.l)+sx,iy=(K.u-K.d)-sy;const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}if(l>=.12)S[stick?'pt':'kt']=(S[stick?'pt':'kt']||0)+dt;/* 손가락으로 움직인 시간, 키보드로 움직인 시간 */if(l<.12||S.done||lock>.25)ix=iy=0;const c=Math.cos(yaw),s=Math.sin(yaw),I={x:s*iy-c*ix,z:c*iy+s*ix,j:!!K.j||jumps.size>0,jp:!!K.jp&&!S.done&&lock<=.25};
   while(acc>=DT){step(W,S,I,DT);I.jp=false;K.jp=0;acc-=DT}events();look+=dt;
@@ -175,7 +175,8 @@ function tick(dt){time+=dt;U.time.value=time;lock=Math.max(0,lock-dt*.85);
  if(squish){squish.t+=dt;const k=1-.35*Math.exp(-squish.t*6)*Math.cos(squish.t*22);squish.b.mesh.matrix.copy(squish.b.m).multiply(M4.makeScale(1,k,1));if(squish.t>1)squish=null}
  dropM.forEach((g,i)=>{g.visible=!S.drops[i];g.rotation.y=time*1.6;g.position.y=W.drops[i].y+Math.sin(time*2+i)*.1});
  lampM.forEach((g,i)=>{const on=i<=S.cp;g.s.material.opacity=on?.5+(calm?0:.06*Math.sin(time*8+i)):0;g.f.visible=on;g.f.scale.setScalar(.5+(calm?0:.05*Math.sin(time*11+i)))});
- if(W.void&&W.front>0&&mode==='play'&&S.g?.path!=null)shake=Math.max(shake,calm?0:Math.max(0,.22-(S.g.path-W.front)*.05));
+ {/* 검은 태양: 가까울수록 붉어지고 흔들리고 심장이 빨리 뛴다 */const on=W.void&&W.front>0&&mode==='play'&&!S.done,k=on?T.MathUtils.clamp((4-W.gap)/3.2,0,1):0;danK+=(k-danK)*Math.min(1,dt*5);const o=danK<.01?'0':(danK*.95).toFixed(2);if(o!==danO)$('dang').style.opacity=danO=o;
+  if(on){if(!calm)shake=Math.max(shake,.05+k*.17);if((heart-=dt)<=0){heart=.95-.55*k;beep(62,40,.16,.10+.22*k,'sine');beep(56,36,.16,.07+.16*k,'sine',.15);whoosh(60,220,.5,.10+.28*k)}}else heart=0}
  if(S.done)beam.material.uniforms.a.value=Math.min(1,beam.material.uniforms.a.value+dt*.5);flock(time);
  // 주인공
  const h=down(W,S.p.x,S.p.y+.35,S.p.z,40);if(h&&h.ny>.4){const a=S.p.y-h.y;blob.visible=true;blob.position.set(S.p.x,h.y+.03,S.p.z);blob.scale.setScalar(1.25+Math.min(1,a*.12));blob.material.opacity=S.g?.32:.8}else blob.visible=false;

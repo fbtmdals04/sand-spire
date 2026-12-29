@@ -70,5 +70,5 @@ export class Look2{
   for(const b of W.plates)b.mesh.material=(W.open[b.pid]||0)>0?this.M:this.Moff;
   const E=S.ec,ok=!!E&&W.echo.up2;W.echo.mesh.visible=ok;this.gh.g.visible=this.gh.c.visible=ok;if(ok){const p=toFrame(S,E.p,V());this.gh.update(dt,{p,v:E.v,face:E.f,g:E.g?W.echo:null,air:E.a,climb:null,done:false,t:0},{night:0,floor:null,step:()=>{}})}
   const Z=W.lamps[S.cp].b.zone===2&&mode==='play';this.ln.visible=Z&&S.tr.length>2;if(this.ln.visible){const P=this.ln.geometry.attributes.position,n=S.tr.length-1;for(let i=0;i<61;i++){const t=S.tr[Math.round(i/60*n)];P.setXYZ(i,t.p.x+t.u.x*.12,t.p.y+t.u.y*.12,t.p.z+t.u.z*.12)}P.needsUpdate=true}
-  const f=W.front;this.hole.visible=f>=0;if(f>=0){const i=Math.max(0,Math.min(W.N-1,Math.floor(f-2))),a=W.path[i].home,b=W.path[i+1].home;this.hole.position.lerpVectors(a,b,Math.max(0,Math.min(1,f-2-i)));this.hole.scale.setScalar(4.2+Math.sin(time*5)*.12)}}
+  const f=W.front;this.hole.visible=f>=0;if(f>=0){const i=Math.max(0,Math.min(W.N-1,Math.floor(f-1.3))),a=W.path[i].home,b=W.path[i+1].home;this.hole.position.lerpVectors(a,b,Math.max(0,Math.min(1,f-1.3-i)));this.hole.scale.setScalar(4.2+Math.sin(time*5)*.12)}}
 }
