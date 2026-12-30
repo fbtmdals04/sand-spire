@@ -40,5 +40,5 @@ const isF=(S,r)=>Math.abs(r.n.clone().applyQuaternion(S.F.q).z)>.7; // 앞에 �
   const C=[];for(let q=0,N=bars?900:dev?260:40;q<N;q++){const c={ph:dev?rnd()*17:0,lead:.1+rnd()*.9,jump:drop?rnd()<.3:true};if(bars&&rnd()<.93){const a=rnd()*6.283,m=.7+rnd()*1.8,t=.35+rnd()*.6,a2=rnd()*6.283,m2=.6+rnd()*1.6,t2=t+.1+rnd()*.35;c.dodge=[[Math.cos(a)*m,Math.sin(a)*m,t]];if(rnd()<.5)c.dodge.push([Math.cos(a2)*m2,Math.sin(a2)*m2,t2])}c.s=rate(i,c,1,5);C.push(c)}
   const any=C.filter(c=>c.s>0).length/C.length,top=C.sort((a,b)=>b.s-a.s).slice(0,14);for(const c of top)c.s=rate(i,c,1,40);const c=top.sort((a,b)=>b.s-a.s)[0],g=rate(i,c,1,250),l=rate(i,c,2,250),e=rate(i,c,.6,120);all.g*=g;all.l*=l;all.e*=e;
   console.log(' ',i,r?(r.o.say?.[0]||'앞 고리'):'점프','| 고수',pc(e),'익숙',pc(g),'서툼',pc(l),dev?'| 때를 안 맞춰도 될 가능성 '+pc(any):'')}
- console.log('한 번에 깰 확률 | 고수',pc(all.e),'익숙',pc(all.g),'서툼',pc(all.l),' (기준: 익숙 평균 92%, 서툼 평균 37%. 우연 번호마다 익숙 88~96%, 서툼 27~47%로 흔들린다)')}
+ console.log('한 번에 깰 확률 | 고수',pc(all.e),'익숙',pc(all.g),'서툼',pc(all.l),' (기준: 익숙 평균 95%, 서툼 평균 44%. 우연 번호마다 익숙 93~96%, 서툼 34~55%로 흔들린다)')}
 process.exit(bad?1:0);

@@ -27,7 +27,7 @@ export function buildWorld2(){
  function ceil(h=5,w=2.4,o={}){const b=S(1.8,w,{...o,k:'pad'});b.turn=u.clone().negate();p=at(-2.3,h,0);u=u.clone().negate();return b}
  /* 공중의 고리: 지나가면 속도를 가진 채 중력이 바뀐다. c 는 [앞,위,옆], n 고리가 바라보는 쪽, to 새로운 위 */
  function ring(c,n,to,rad=1.7,o={}){const dir={f:f.clone(),u:u.clone(),r:right(),d:u.clone().negate(),b:f.clone().negate(),l:right().negate()};const pos=at(...c),g={pos,n:dir[n],up:dir[to],fw:f.clone(),rt:right(),vu:u.clone(),home:pos.clone(),rad,r0:rad,o,zone,from:path.length-1};rings.push(g);p=pos.clone();const nu=dir[to],nf=dir[n].clone();f=to==='d'?f:Math.abs(nf.dot(nu))>.5?u.clone():nf;u=nu;g.nf=f.clone();return g}
- /* 떨어지는 통로를 가로막고 도는 빨간 빛: 가운데는 늘 막히므로 옆으로 피했다가 돌아와야 한다 */
+ /* 떨어지는 통로를 가로막고 도는 빨간 빛: 가운데는 늘 막히므로 빛 옆으로 비켜서 떨어져야 한다 */
  function bar(c,len,spin,ph=0){add('laser',.14,.14,len,at(...c),{kill:1,mot:{spin,ph}})}
  const Z=(name,tip)=>{zone=zones.length;zones.push(name);nextLamp=[name,tip]};
 
@@ -69,8 +69,8 @@ export function buildWorld2(){
  S(1.6,1.6,{gap:3,up:.9,drop:[0,1.5]});
  ring([2.4,-5,0],'d','d',1.3,{fly:0,mot:{ax:'rt',a:1.2,t:3.4},say:['뒤집는 고리','지나가면 위아래가 뒤집혀요']});S(1.8,1.8,{gap:2.6,up:4,mot:{ax:'rt',a:2.3,t:3.2}}); // 떨어진 속도로 거꾸로 솟아오르기
  S(2.2,2.2,{gap:3,up:.6});
- bar([2.5,-2.8,0],7,2.6);bar([2.5,-5.6,0],7,-2.3,.2);bar([2.5,-8.4,0],7,2.6,.35);
- ring([2.5,-11.5,0],'d','r',1.5,{say:['빨간 빛 통로','옆으로 피했다가 가운데로 돌아오세요']});S(7,3,{gap:9.5,up:-2.6}); // 빛을 피하며 떨어지기
+ for(const y of[-2.8,-5.6,-8.4])bar([2.5,y,0],7,6.5); // 세 빛이 나란히 한 줄로 천천히 돈다
+ ring([2.5,-11.5,0],'d','r',1.8,{say:['빨간 빛 통로','빛 세 개가 나란히 돌아요. 빛 옆으로 비켜서 떨어지세요']});S(9,4.6,{gap:7.5,up:-2.6}); // 빛을 피하며 떨어지기
  S(1.4,1.4,{gap:3.1,up:.9});S(4,1,{gap:3.2});
  ring([2.4,1,0],'f','r',1.7,{say:['고리 세 개','땅을 밟지 않고 잇달아 지나가세요']});ring([2.4,-6,0],'d','f',1.4);ring([8,-1.6,0],'f','l',1.5);p=at(0,-8,0);S(3.2,3,{gap:5.1,side:-4.1});
  S(1.4,1.4,{gap:3.1,up:.9});S(1.3,1.3,{gap:1.2,up:2.6});S(3,2.4,{gap:3.2});
