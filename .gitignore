@@ -1,0 +1,4 @@
+# 시험하면서 생기는 것과 원본 모델은 올리지 않는다
+node_modules/
+tools/out/
+*.glb
