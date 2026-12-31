@@ -67,7 +67,7 @@ function puff(p,n,sp,col,sz=.12,g=1){n=Math.ceil(n*.7);for(let i=0;i<n;i++){cons
 /* ── 소리 (자세한 건 sound.js) ── */
 const {sfx,beep,whoosh,crowd,horn}=Snd;let volM=load('volM',70),volS=load('volS',90);const vols=()=>Snd.volume(volM/100,volS/100,muted),audio=()=>{Snd.start();vols();sndArm()};Snd.preload();vols();
 /* 캐릭터마다 다른 효과음. 넣어 둔 소리가 있으면 그걸, 없으면 스피드만 응원 소리를 낸다 */
-const SLOT={jump:'jump',fall:'fall',back:'fall',lamp:'lamp',goal:'goal'};let fellAt=0;
+const SLOT={jump:'jump',fall:'fall',back:'fall',lamp:'lamp',siu:'goal'};let fellAt=0;
 /* 점프: 10% 확률로 '가끔' 소리, 나머지는 기본 점프 소리 */
 const jumpClip=w=>w+(Snd.hasClip(w+'rare')&&(Math.random()<.1)?'rare':'jump');
 const cheer=(k,v)=>{const s=SLOT[k];if(!s)return;const w=hero?.k||0;if(s==='fall'){const n=performance.now();if(n-fellAt<1500)return;fellAt=n}if(Snd.shout(s==='jump'?jumpClip(w):w+s,.95)||w!==1)return;
@@ -79,7 +79,10 @@ let stepN=0;const foot=v=>{const k=surface(W,S);sfx('s_'+k,.62+.55*v,k==='sand'?
 
 /* ── 게임 이벤트 ── */
 let far4=0;const flipZone=()=>W.path.some(b=>b.kind==='flip'&&Math.abs(b.pos.y-S.p.y)<5&&Math.hypot(b.pos.x-S.p.x,b.pos.z-S.p.z)<9);
-let tt=0,shake=0,lock=0,squish=null;function toast(a,b,ms=2600){$('toast').children[0].textContent=a;$('toast').children[1].textContent=b;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),ms)}
+let tt=0,shake=0,lock=0,squish=null;
+/* 완주 세레머니: 뛰는 순간과 내려서는 순간의 소리와 먼지. 완주 소리(goal)는 내려설 때 나온다 */
+const siu=k=>{const q=surface(W,S),c=W.void?'#b9a8e8':'#e8b87e';if(k==='up'){sfx('jump',.9);whoosh(400,1700,.7,.3);puff(S.p,6,2,c,.1);return}sfx('l_'+q,1);sfx('s_'+q,.8);sfx('belt',1.3,1,.03);whoosh(1500,260,.3,.35);beep(110,40,.35,.25,'sine');puff(S.p,16,4.5,c,.18);shake=calm?0:.28;cheer('siu')};
+function toast(a,b,ms=2600){$('toast').children[0].textContent=a;$('toast').children[1].textContent=b;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),ms)}
 const OOPS=['괜찮아요, 모래는 푹신하니까','다시 가면 더 빨라요','중력은 언제나 성실하죠','방금 경치는 좋았잖아요','등반가는 떨어지면서 배워요'];
 function events(){for(const e of S.ev){const k=typeof e==='string'?e:e[0],v=e[1];
  cheer(k,v);
@@ -107,7 +110,7 @@ function events(){for(const e of S.ev){const k=typeof e==='string'?e:e[0],v=e[1]
  /* 고리 앞: 뛰어야 하는지, 뛰지 말아야 하는지 */
  if(k==='tip')toast(...v.say||(v.drop?['뛰지 말고 떨어지세요','발밑의 고리가 앞으로 쏘아 줘요']:['고리로 뛰어드세요','지나가면 손을 떼세요']),3400);
  if(k==='back'){if(v==='laser'){sfx('fall',.6,1.3);beep(1400,200,.35,.14,'sawtooth')}$('fade').style.transition='none';$('fade').style.opacity=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fade').style.transition='';$('fade').style.opacity=0}));yaw=S.face;camT.copy(S.p);dist=3;hero.reset();whoosh(1400,250,.6,.5);Snd.stun(.7);if(W.void&&S.hard&&!S.prac)toast('처음부터 다시','등불까지 가도 죽으면 맨 처음이에요',2200);store()}
- if(k==='goal'){if(!W.void&&!S.prac&&!won1){won1=true;save('won1',1);fresh2=true}sfx('lamp',1.1);[293.7,440,587.3,659.3,880,1174.7].forEach((f,i)=>beep(f,f,1.8,.10,'triangle',i*.16,true));save(rk(),null);setTimeout(finish,3200)}
+ if(k==='goal'){if(!W.void&&!S.prac&&!won1){won1=true;save('won1',1);fresh2=true}sfx('lamp',1.1);[293.7,440,587.3,659.3,880,1174.7].forEach((f,i)=>beep(f,f,1.8,.10,'triangle',i*.16,true));save(rk(),null);setTimeout(finish,3900)}
  }S.ev.length=0}
 const MAPV=3,store=()=>{if(S&&!S.done&&S.clock>3)save(rk(),{prog:S.prog,v:MAPV,hard:S.hard,cp:S.cp,p:S.p.toArray(),g:!!S.g,clock:S.clock,t:S.t,falls:S.falls,max:S.max,drops:S.drops,fl:S.fl,pt:S.pt,kt:S.kt,prac:!!S.prac})};
 
@@ -228,17 +231,17 @@ function tick(dt){time+=dt;U.time.value=time;lock=Math.max(0,lock-dt*.85);
  lampM.forEach((g,i)=>{const on=i<=S.cp;g.s.material.opacity=on?.5+(calm?0:.06*Math.sin(time*8+i)):0;g.f.visible=on;g.f.scale.setScalar(.5+(calm?0:.05*Math.sin(time*11+i)))});
  {/* 검은 태양: 가까울수록 흔들리고 심장이 빨리 뛴다 */const on=W.void&&W.front>0&&mode==='play'&&!S.done,k=on?T.MathUtils.clamp((4-W.gap)/3.2,0,1):0;danK+=(k-danK)*Math.min(1,dt*5);
   if(on){if(!calm)shake=Math.max(shake,.05+k*.17);if((heart-=dt)<=0){heart=.95-.55*k;beep(62,40,.16,.10+.22*k,'sine');beep(56,36,.16,.07+.16*k,'sine',.15);whoosh(60,220,.5,.10+.28*k)}}else heart=0}
- if(S.done)beam.material.uniforms.a.value=Math.min(1,beam.material.uniforms.a.value+dt*.5);flock(time);
+ if(S.done)beam.material.uniforms.a.value=Math.min(.42,beam.material.uniforms.a.value+dt*.25);flock(time);
  // 주인공
  const h=down(W,S.p.x,S.p.y+.35,S.p.z,40);if(h&&h.ny>.4){const a=S.p.y-h.y;blob.visible=true;blob.position.set(S.p.x,h.y+.03,S.p.z);blob.scale.setScalar(1.25+Math.min(1,a*.12));blob.material.opacity=S.g?.32:.8}else blob.visible=false;
- hero.update(dt,S,{night:U.night.value,floor:h?h.y:null,calm:mode==='title',step:v=>{if(mode!=='play')return;if(foot(v)==='sand'&&v>.5)puff(S.p,2,.7,'#d9ae78',.05)}});
+ hero.update(dt,S,{night:U.night.value,floor:h?h.y:null,calm:mode==='title',yaw,siu,step:v=>{if(mode!=='play')return;if(foot(v)==='sand'&&v>.5)puff(S.p,2,.7,'#d9ae78',.05)}});
  // 먼지
  const P=motes.geometry.attributes.position;for(let i=0;i<P.count;i++){let x=P.getX(i)+dt*2.6,y=P.getY(i)+dt*Math.sin(time+i)*.3,z=P.getZ(i)+dt*1.1;P.setXYZ(i,((x%40)+40)%40,((y%40)+40)%40,((z%40)+40)%40)}P.needsUpdate=true;
  for(const d of pf)if(d.l>0){d.l-=dt;d.v.y-=d.g*.25*dt;d.v.multiplyScalar(1-dt*1.9);d.m.position.addScaledVector(d.v,dt);const k=1-d.l/d.q;d.m.scale.setScalar(d.r*(.45+k*1.5));d.m.material.opacity=.62*Math.min(1,d.l*2.2)*Math.min(1,k*9+.2);d.m.material.rotation+=dt*.3;if(d.l<=0)d.m.visible=false}
  // 카메라
  if(mode==='title'){const a=.42+Math.sin(time*.05)*.16,wd=cam.aspect>1,D=wd?50:62;o1.set(Math.sin(a)*D,0,-Math.cos(a)*D);cam.position.copy(o1);cam.position.y=groundH(o1.x,o1.z)+(wd?3.2:3.6);cam.lookAt(0,wd?26:24,0);if(wd)cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.17,0,innerWidth,innerHeight);tone(8)}
  else{if(cam.view?.enabled)cam.clearViewOffset();camT.x+=(S.p.x-camT.x)*Math.min(1,dt*16);camT.z+=(S.p.z-camT.z)*Math.min(1,dt*16);camT.y+=(S.p.y-camT.y)*Math.min(1,dt*(S.v.y<-12?16:8));
-  if(S.done)yaw+=dt*.35;const z0=zm;zm+=(zt-zm)*Math.min(1,dt*10);const lowG=gravAt(W,S.p.y)<20;wide+=((S.fly>0?1.9:lowG?1.3:1)-wide)*Math.min(1,dt*2);const far0=(S.done?8:cam.aspect<.8?6.6:5.4)*zm*wide,cp=Math.cos(pitch);dir.set(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);o1.copy(camT);o1.y+=1.42;const r=W.void?L2.clear(o1,dir,far0+.4,S):ray(W,o1,dir,far0+.4,true),want=Math.max(1.1,r?r.d-.35:far0);if(zm!==z0)dist=Math.max(Math.min(dist,want),Math.min(dist*zm/z0,want));dist+=(want-dist)*Math.min(1,dt*(want<dist?22:3.5));
+  if(S.done){yaw+=dt*.35;pitch+=(.13-pitch)*Math.min(1,dt*2.2)}const z0=zm;zm+=(zt-zm)*Math.min(1,dt*10);const lowG=gravAt(W,S.p.y)<20;wide+=((S.fly>0?1.9:lowG?1.3:1)-wide)*Math.min(1,dt*2);const far0=(S.done?cam.aspect<.8?5.8:4.7:cam.aspect<.8?6.6:5.4)*zm*wide,cp=Math.cos(pitch);dir.set(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);o1.copy(camT);o1.y+=1.42;const r=W.void?L2.clear(o1,dir,far0+.4,S):ray(W,o1,dir,far0+.4,true),want=Math.max(1.1,r?r.d-.35:far0);if(zm!==z0)dist=Math.max(Math.min(dist,want),Math.min(dist*zm/z0,want));dist+=(want-dist)*Math.min(1,dt*(want<dist?22:3.5));
   cam.position.copy(o1).addScaledVector(dir,dist);const gy=W.void?-1e9:groundH(cam.position.x,cam.position.z)+.35;if(cam.position.y<gy)cam.position.y=gy;if(shake>0){shake=Math.max(0,shake-dt*1.6);cam.position.x+=(Math.random()-.5)*shake*.5;cam.position.y+=(Math.random()-.5)*shake*.5}
   cam.lookAt(o1.x,o1.y+.12,o1.z);hero.show(dist>1.15);tone(camT.y)}
  if(W.void)L2.update(dt,S,cam.position,time,mode);
