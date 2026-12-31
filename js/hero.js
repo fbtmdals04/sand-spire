@@ -73,8 +73,8 @@ export class Hero{
   if(!this.plain){if(my){if(!this.mat2)this.mat2=this.skin();this.mat2.map=my.t;this.mat2.needsUpdate=true}this.m.material=my?this.mat2:this.mat;this.mat.userData.kd.value=k}this.sc=k?1.011:.96;this.g.scale.setScalar(this.sc);for(const o of this.l.children)if(!o.isLight)o.visible=!k;this.c.visible=!k;this.need=true}
  fall(d){this.down=1.25}
  hit(v){this.land=Math.min(1,v/9)}
- reset(p){this.need=true;this.down=0;this.land=0}
- update(dt,S,o={}){dt=Math.min(dt,.05);this.t+=dt;if(!S.done)this.siu=null;const t=this.t,sp=Math.hypot(S.v.x,S.v.z),q=BONES.map(()=>[0,0,0]);let hy=0,hz=0,rx=0,rate=14;const run=Math.min(1,sp/5.4),air=!S.g&&!S.climb&&S.air>.07&&!o.calm;
+ reset(p){this.need=true;this.down=0;this.land=0;this.siu=null;this.out=0}
+ update(dt,S,o={}){dt=Math.min(dt,.05);this.t+=dt;if(!S.done&&this.siu!=null){this.siu=null;this.out=.5}/* 세레머니를 마치고 평소 자세로 돌아가는 동안에도 발을 땅에 붙여 둔다 */const t=this.t,sp=Math.hypot(S.v.x,S.v.z),q=BONES.map(()=>[0,0,0]);let hy=0,hz=0,rx=0,rate=14;const run=Math.min(1,sp/5.4),air=!S.g&&!S.climb&&S.air>.07&&!o.calm;
   this.down=Math.max(0,this.down-dt);this.land=Math.max(0,this.land-dt*3.4);
   if(this.down>0){const k=this.down>.55?1:this.down/.55,e=k*k*(3-2*k);rx=1.45*e;hy=-.78*e;hz=0;q[TL][0]=-.5*(1-e);q[SL][0]=1.5*(1-e)+.15*e;q[TR][0]=-1.35*(1-e)+.1*e;q[SR][0]=1.6*(1-e);q[AL]=[-2.3*e-.5*(1-e),0,.5*e];q[AR]=[-2.0*e-.5*(1-e),0,-.5*e];q[FL][0]=-.9;q[FR][0]=-.9;q[NK][0]=-.35*e;q[SP][0]=.3*(1-e);rate=this.down>1?22:12}
   else if(S.done)rate=this.siuuu(dt,S,o,q);
@@ -88,7 +88,7 @@ export class Hero{
   if(this.land>0&&!air&&this.down<=0){const e=this.land*this.land*(3-2*this.land)*(1-run*.55);hy-=.26*e;q[TL][0]-=.95*e;q[TR][0]-=.8*e;q[SL][0]+=1.65*e;q[SR][0]+=1.5*e;q[KL][0]-=.55*e;q[KR][0]-=.55*e;q[SP][0]+=.42*e;q[NK][0]-=.25*e;q[AL][2]+=.35*e;q[AR][2]-=.35*e}
   const k=1-Math.exp(-dt*rate);this.cur.forEach((c,i)=>{for(let j=0;j<3;j++)c[j]+=(q[i][j]-c[j])*k;this.b[i].rotation.set(c[0],c[1],c[2])});this.hy+=(hy-this.hy)*k;this.rx+=(rx-this.rx)*k;this.b[HIP].position.y=this.hb+this.hy;this.b[HIP].rotation.x+=this.rx;
   let tr=S.face-this.lf;tr=Math.atan2(Math.sin(tr),Math.cos(tr));this.lf=S.face;this.roll+=(T.MathUtils.clamp(-tr/Math.max(dt,.004)*.035*run,-.22,.22)-this.roll)*Math.min(1,dt*7);
-  const face=this.siu==null?S.face:this.sf;this.g.position.copy(S.p);this.g.rotation.set(0,face,0);this.b[HIP].rotation.z+=this.roll;this.g.updateMatrixWorld(true);if(this.siu!=null)this.plant(dt,S);
+  this.rot=o.rot||0;const face=(this.siu==null?S.face:this.sf)+this.rot;this.g.position.copy(S.p);this.g.rotation.set(0,face,0);this.b[HIP].rotation.z+=this.roll;this.g.updateMatrixWorld(true);if(this.siu!=null)this.plant(dt,S);else if(this.out>0){this.out-=dt;this.flat=false;this.jy=0;this.sf=S.face;this.plant(dt,S)}
   // 등불 흔들림
   const lv=this.l.getWorldPosition(V()),ac=lv.clone().sub(this.pv).divideScalar(Math.max(dt,.004));this.pv.copy(lv);if(ac.length()>40)ac.set(0,0,0);ac.applyAxisAngle(V(0,1,0),-face);this.sv.x+=((-ac.z*.10-this.sw.x)*60-this.sv.x*5)*dt;this.sv.z+=((ac.x*.10-this.sw.z)*60-this.sv.z*5)*dt;this.sw.x=T.MathUtils.clamp(this.sw.x+this.sv.x*dt,-1,1);this.sw.z=T.MathUtils.clamp(this.sw.z+this.sv.z*dt,-1,1);this.l.rotation.set(-this.b[HIP].rotation.x-this.sw.x,0,-this.b[HIP].rotation.z-this.sw.z);
   const fk=.86+.1*Math.sin(t*13)+.06*Math.sin(t*29);this.pl.intensity=(1.1+(o.night||0)*4.5)*fk;this.fl.scale.setScalar(.9+fk*.12);
@@ -107,7 +107,7 @@ export class Hero{
   this.cg.attributes.position.needsUpdate=true;this.cg.computeVertexNormals()}
  /* 완주 세레머니 '시우': 앉았다가 뛰어올라 반 바퀴 돌며 두 팔을 머리 위로 모으고, 다리를 벌려 내려서며 팔을 아래로 뿌린 채 멈춘다.
     내려섰을 때 화면을 보도록 도는 방향을 카메라(o.yaw)에 맞춘다. o.siu 는 뛰는 순간('up')과 내려서는 순간('land')에 불린다 */
- siuuu(dt,S,o,q){const{up:U,air:A,h}=SIU,L=U+A,sm=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x));if(this.siu==null){this.siu=0;this.f0=S.face;this.go=!!o.go;const d=(o.yaw??S.face)+(this.go?.12*(L+2.6):.35*(L+1))-S.face;this.f1=S.face+Math.atan2(Math.sin(d),Math.cos(d));this.ff=0}
+ siuuu(dt,S,o,q){const{up:U,air:A,h}=SIU,L=U+A,sm=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x));if(this.siu==null){this.siu=0;this.f0=S.face;this.go=!!o.go;const d=o.stay?0:(o.yaw??S.face)+(this.go?.12*(L+2.6):.35*(L+1))-S.face;this.f1=S.face+Math.atan2(Math.sin(d),Math.cos(d));this.ff=0}
   const a=this.siu,t=this.siu+=dt,u=(t-U)/A,v=t-L;if(a<U&&t>=U)o.siu?.('up');if(a<L&&t>=L)o.siu?.('land');
   this.sf=t<U?this.f0+(this.f1-this.f0)*sm(t/U):this.f1+Math.PI*sm(u/.94)+(this.go?.8*(sm((v-3.92)/.26)-sm((v-5.2)/.4)):0);this.jy=u>0&&u<1?4*h*u*(1-u):this.go?.09*Math.sin(Math.PI*Math.max(0,Math.min(1,(v-3.92)/.26))):0;this.flat=t<U*.6||v>-.03;
   const arms=(x,z,e)=>{q[AL]=[x,0,z];q[AR]=[x,0,-z];q[FL][0]=q[FR][0]=e},legs=(x,y,z,k)=>{q[TL]=[x,y,z];q[TR]=[x,-y,-z];q[SL][0]=q[SR][0]=k};
@@ -125,7 +125,7 @@ export class Hero{
   if(v<4.0){q[AR]=[.55,0,-1.45];q[FR][0]=-1.45;q[AL]=[-.45,0,.30];q[FL][0]=-1.0;q[SP]=[.10,-.24,.08];q[CH]=[.02,-.28,.10];q[NK]=[0,.22,0];q[HD]=[-.10,.24,.05];return 16}
   const p=Math.sin((v-4)*15)*Math.exp(-(v-4)*2.2)*.16;legs(-.62,.40,.48,.86);q[AR]=[-1.45+p,0,-.05];q[FR][0]=-.95+p*2;q[AL]=[.75,0,.35];q[FL][0]=-1.3;q[SP]=[.30+p*.5,.16,0];q[CH]=[.12,.20,0];q[NK]=[-.16,-.30,0];q[HD]=[-.22,-.42,0];return 17}
  /* 발바닥을 땅에 붙인다: 다리 길이가 캐릭터마다 달라서, 자세를 잡은 뒤 낮은 쪽 발목에 맞춰 몸을 내린다 */
- plant(dt,S){this.ff+=((this.flat?1:0)-this.ff)*Math.min(1,dt*18);const Q=new T.Quaternion(),q=new T.Quaternion(),e=new T.Euler(),b=this.b;for(const[k,sh,y]of[[KL,SL,.38],[KR,SR,-.38]]){b[sh].getWorldQuaternion(Q);q.setFromEuler(e.set(0,this.sf+y*Math.min(1,this.cur[k===KL?TL:TR][2]/(y>0?.43:-.43)),0));b[k].quaternion.slerp(Q.invert().multiply(q),this.ff)}
+ plant(dt,S){this.ff+=((this.flat?1:0)-this.ff)*Math.min(1,dt*18);const Q=new T.Quaternion(),q=new T.Quaternion(),e=new T.Euler(),b=this.b;for(const[k,sh,y]of[[KL,SL,.38],[KR,SR,-.38]]){b[sh].getWorldQuaternion(Q);q.setFromEuler(e.set(0,this.sf+this.rot+y*Math.min(1,this.cur[k===KL?TL:TR][2]/(y>0?.43:-.43)),0));b[k].quaternion.slerp(Q.invert().multiply(q),this.ff)}
   const rest=(this.hb+b[TL].position.y+b[SL].position.y+b[KL].position.y)*this.sc,low=Math.min(b[KL].getWorldPosition(V()).y,b[KR].getWorldPosition(V()).y);this.g.position.y+=S.p.y+this.jy+rest-low;this.g.updateMatrixWorld(true)}
  show(v){this.g.visible=v;this.c.visible=v&&!this.k}
 }
