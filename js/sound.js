@@ -3,7 +3,7 @@ const raw={};let A=null,out,mus,mlp,fx,echo,noise,spr=null,map=null,off=0,stems=
 const LOOP=96,LEAD=.25; // 음악 한 바퀴 길이(초), 파일 앞쪽 여유
 const SRC={m0:'data/m0.mp3',m1:'data/m1.mp3',m2:'data/m2.mp3',m3:'data/m3.mp3',m4:'data/m4.mp3',sfx:'data/sfx.mp3'};
 /* IShowSpeed 캐릭터(1번)의 기본 소리: [파일, 시작(초), 길이(초), 크기]. 직접 넣은 소리가 있으면 그게 먼저예요 */
-const BASE={'1jump':['speed_jump',.18,.70,1.4],'1rare':['speed_rare',.34,2.10,.65],'1fall':['speed_fall',.20,3.02,.5]},base={};for(const k in BASE)SRC[k]=`data/${BASE[k][0]}.mp3`;
+const BASE={'1jump':['speed_jump',.18,.70,1.4],'1rare':['speed_rare',.34,2.10,.65],'1fall':['speed_fall',.20,3.02,.5],'1goal':['speed_goal',0,5.2,1.1]},base={};for(const k in BASE)SRC[k]=`data/${BASE[k][0]}.mp3`;
 /* 게임을 여는 동안 미리 받아 두기 */
 export function preload(){fetch('data/sfx.json').then(r=>r.json()).then(j=>map=j).catch(()=>{});for(const k in SRC)raw[k]=fetch(SRC[k]).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>null)}
 /* 첫 터치 뒤에만 소리를 켤 수 있어요 */
@@ -45,7 +45,7 @@ export function update(dt,{mode,k=0,vy=0,sp=0,air=false,done=false,gust=false,zo
 /* 캐릭터 효과음: 사용자가 고른 소리(이 기기에만 저장)나 여기서 직접 합성한 소리 */
 const clips={};let say=null;
 export async function clip(k,buf){if(!buf){delete clips[k];return 0}start();if(!A)throw 0;const b=await A.decodeAudioData(buf.slice(0));clips[k]=b;return b.duration}
-export const hasClip=k=>!!(clips[k]||base[k]);
+export const hasClip=k=>!!(clips[k]||base[k]),isBase=k=>!clips[k]&&!!base[k];
 export function shout(k,v=1){const b=clips[k]||base[k],[,o0,len,vol]=clips[k]||!base[k]?[0,0,6,1]:BASE[k];if(!A||!b)return false;v*=vol;if(say){const o=say;say=null;o.g.gain.setTargetAtTime(0,A.currentTime,.02);o.s.stop(A.currentTime+.12)}const s=A.createBufferSource(),g=A.createGain(),n=A.currentTime,t=Math.min(len,b.duration-o0);s.buffer=b;g.gain.setValueAtTime(v,n);if(b.duration>6&&len===6){g.gain.setValueAtTime(v,n+5.6);g.gain.linearRampToValueAtTime(0,n+6)}s.connect(g).connect(fx);s.start(n,o0,t);const me={s,g};say=me;s.onended=()=>{if(say===me)say=null};return true}
 /* 관중 함성: 여러 높이의 바람 소리를 겹쳐 부풀린다 */
 export function crowd(t,v,at=0){if(!A)return;const n=A.currentTime+at,m=A.createGain();m.gain.setValueAtTime(.0001,n);m.gain.linearRampToValueAtTime(v,n+t*.28);m.gain.setTargetAtTime(.0001,n+t*.45,t*.17);m.connect(fx);m.connect(echo);for(const[f,q,a]of[[520,1.6,1],[900,2.2,.9],[1500,2.4,.55],[2600,1.4,.25]]){const s=A.createBufferSource(),b=A.createBiquadFilter(),g=A.createGain(),l=A.createOscillator(),lg=A.createGain();s.buffer=noise;s.loop=true;b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f*.85,n);b.frequency.linearRampToValueAtTime(f*1.12,n+t*.35);g.gain.value=a;l.frequency.value=5+Math.random()*6;lg.gain.value=a*.3;l.connect(lg).connect(g.gain);s.connect(b).connect(g).connect(m);s.start(n,Math.random()*2);l.start(n);s.stop(n+t*1.5);l.stop(n+t*1.5)}

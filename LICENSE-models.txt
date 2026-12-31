@@ -5,3 +5,4 @@ Music: two original pieces composed and rendered in code for this game
 Hero, tower, dunes, canyons, ruins, creatures, sky, sand/cloth textures: made in code for this game
 Engine: three.js (MIT), three-mesh-bvh (MIT)
 IShowSpeed model: "IShowSpeed - Fortnite Skin" by GatoBugadoBR, CC BY 4.0 - https://sketchfab.com/3d-models/ishowspeed-fortnite-skin-82d49c262ff249d4a0290943d6af1993 (simplified, re-posed)
+IShowSpeed finish voice (data/speed_goal.mp3): 5-second excerpt from the YouTube video "iShowSpeed Gets The Crowd To Do The LOUDEST SIUU Ever!" - not under a free licence, all rights remain with the original owners
