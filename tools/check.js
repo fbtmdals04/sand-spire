@@ -2,7 +2,7 @@
    게임 화면 갱신을 멈춰 두고(__hold) __g.tick 으로 한 칸씩 돌려서, 느린 컴퓨터에서도 결과가 같다 */
 const{chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
 const root=path.join(__dirname,'..'),out='/tmp/check';fs.mkdirSync(out,{recursive:true});
-const TY={html:'text/html',js:'text/javascript',json:'application/json',jpg:'image/jpeg',mp3:'audio/mpeg',txt:'text/plain'};
+const TY={html:'text/html',js:'text/javascript',json:'application/json',jpg:'image/jpeg',svg:'image/svg+xml',mp3:'audio/mpeg',txt:'text/plain'};
 const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));if(!f.startsWith(root)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':TY[f.split('.').pop()]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
 /* 시험용 브라우저가 남아 CPU를 쓰지 않게: 정해 둔 시간(기본 6분)이 지나면 무조건 끝낸다. 프로그램이 끝나면 Playwright가 자기가 켠 브라우저만 끈다 */
 setTimeout(()=>{console.log('실패 시간이 너무 오래 걸려 멈춤');process.exit(1)},(+process.env.CHECK_LIMIT||360)*1000).unref();

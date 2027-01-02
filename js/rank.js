@@ -42,9 +42,9 @@ async function mine(m){if(!who)return null;let d;try{d=un(await call(DB+'/'+m+'/
  const r=await call(DB+':runAggregationQuery',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({structuredAggregationQuery:{aggregations:[{alias:'n',count:{}}],structuredQuery:{from:[{collectionId:m}],where:{fieldFilter:{field:{fieldPath:'rank'},op:'LESS_THAN',value:val(d.rank)}}}}})});d.no=+r[0].result.aggregateFields.n.integerValue+1;return d}
 const ICON={m:['폰','<rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M10.6 18h2.8"/>'],c:['컴퓨터','<rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M12 16.5V20M8 20.2h8"/>']};
 const icon=k=>{const e=document.createElement('span');e.className='dev';e.setAttribute('role','img');e.setAttribute('aria-label',ICON[k][0]);e.innerHTML='<svg viewBox="0 0 24 24">'+ICON[k][1]+'</svg>';return e};
-/* 그 기록을 세울 때의 캐릭터 얼굴. 99 는 직접 넣은 캐릭터: 모델과 그림은 그 기기에만 있으니 사람 모양으로 보인다. 예전 기록은 몰라서 흐린 사람 모양 */
-const FACE={0:'여행자',1:'IShowSpeed'};
-const face=k=>{const e=document.createElement('span');e.className='fc';if(FACE[k]){const i=document.createElement('img');i.src=`data/who${k}.jpg`;i.alt=FACE[k];i.width=i.height=32;e.append(i);return e}e.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="9.2" r="4.1"/><path d="M3.8 22c.6-5 4-7.2 8.2-7.2s7.6 2.2 8.2 7.2z"/></svg>';if(k===99){e.classList.add('own');e.setAttribute('role','img');e.setAttribute('aria-label','직접 넣은 캐릭터')}else e.setAttribute('aria-hidden',true);return e};
+/* 그 기록을 세울 때의 캐릭터 얼굴: tools/faces.py 로 그린 정면 그림(data/face*.svg). 99 는 직접 넣은 캐릭터(모델과 그림은 그 기기에만 있다), 모르는 예전 기록은 흐린 사람 모양 */
+const FACE={0:'여행자',1:'IShowSpeed',99:'직접 넣은 캐릭터'};
+const face=k=>{const i=document.createElement('img');i.className='fc';i.src=`data/face${FACE[k]?k:'no'}.svg?v=1`;i.alt=FACE[k]||'';i.width=i.height=40;return i};
 /* 동그란 재생 버튼. 길이 없는 1등에게는 흐리게 보이고, 누르면 까닭을 그 줄에 적는다 */
 const play=(d,t,no1,say)=>{const b=document.createElement('button'),c=ch?2:1;b.type='button';b.className='go'+(t?'':' off');b.setAttribute('aria-label',d.name+'의 그림자와 같이 달리기');b.innerHTML='<svg viewBox="0 0 12 12"><path d="M3 1.2v9.6L11 6z"/></svg>';
  b.onclick=async()=>{const no=t?race.ask(c):'저장된 길이 없어요';if(no)return say(no);if(b.hasAttribute('aria-busy'))return;b.setAttribute('aria-busy',true);say('길을 불러오는 중이에요');const k=seq;try{const g=await route(race.col(c),t);if(k!==seq)return;await race.wait(g);if(k!==seq)return;if(!race.go(c,g,no1))throw 0;close()}catch{say('길을 불러오지 못했어요. 인터넷 연결을 확인해 주세요')}finally{b.removeAttribute('aria-busy')}};return b};
