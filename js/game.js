@@ -143,7 +143,7 @@ function events(){for(const e of S.ev){const k=typeof e==='string'?e:e[0],v=e[1]
  if(k==='lamp'){sfx('lamp',1);[293.7,440,587.3,880].forEach((f,i)=>beep(f,f,1.1,.09,'triangle',.06+i*.11,true));toast(v.name,v.tip,W.void?5200:2600);if(W.void){if(S.cp>far2){far2=S.cp;save('far2',far2)}}else if(S.cp>far){far=S.cp;save('far',far)}store();post(false)}
  /* 고리 앞: 뛰어야 하는지, 뛰지 말아야 하는지 */
  if(k==='tip')toast(...v.say||(v.drop?['뛰지 말고 떨어지세요','발밑의 고리가 앞으로 쏘아 줘요']:['고리로 뛰어드세요','지나가면 손을 떼세요']),3400);
- if(k==='back'){if(v==='laser'){sfx('fall',.6,1.3);beep(1400,200,.35,.14,'sawtooth')}$('fade').style.transition='none';$('fade').style.opacity=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fade').style.transition='';$('fade').style.opacity=0}));yaw=S.face;camT.copy(S.p);dist=3;hero.reset();whoosh(1400,250,.6,.5);Snd.stun(.7);if(W.void){if(!S.cp&&!S.prac)trail=newTrail(S.clock);lineUp()}if(W.void&&S.hard&&!S.prac)toast('처음부터 다시','등불까지 가도 죽으면 맨 처음이에요',2200);store()}
+ if(k==='back'){if(v==='laser'){sfx('fall',.6,1.3);beep(1400,200,.35,.14,'sawtooth')}$('fade').style.transition='none';$('fade').style.opacity=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fade').style.transition='';$('fade').style.opacity=0}));yaw=S.face;camT.copy(S.p);dist=3;hero.reset();whoosh(1400,250,.6,.5);Snd.stun(.7);if(W.void){if(!S.cp&&!S.prac)trail=newTrail(S.clock);lineUp()}if(W.void&&S.hard&&!S.prac){Rank.tried(true);toast('처음부터 다시','등불까지 가도 죽으면 맨 처음이에요',2200)}store()}
  if(k==='goal'){if(!W.void&&!S.prac&&!won1){won1=true;save('won1',1);fresh2=true}sfx('lamp',1.1);[293.7,440,587.3,659.3,880,1174.7].forEach((f,i)=>beep(f,f,1.8,.10,'triangle',i*.16,true));save(rk(),null);siuGo=hero.k===1&&Snd.isBase('1goal');setTimeout(finish,siuGo?6500:3900)}
  }S.ev.length=0}
 /* 1등 그림자. 순위표에서 재생 버튼을 눌러 시작했을 때만 나온다. trail 은 지금 내가 올라가는 길을 적는 공책(누구든 늘 적는다),
@@ -188,7 +188,7 @@ function put(d){S=newState(W,d.hard);if(W.void){const n=W.drops.length;Object.as
 /* 이어서 오를 때 적던 길도 이어 적는다. 예전 판처럼 적어 둔 길이 없으면 이번 판은 길을 남기지 않는다 */
 function reTrail(d){const a=d.tr&&!d.prac&&unpack(d.tr.d);trail=a?newTrail(+d.tr.c0||0,a):null;if(!whole(trail,S.clock))trail=null}
 function enter(){letGo();mode='play';yaw=S.face;pitch=.26;camT.copy(S.p);dist=4;look=9;lock=0;hero.reset();hero.down=0;beam.material.uniforms.a.value=0;ui()}
-function begin(cp){if(!ready||busy)return;cp=+cp||0;audio();use(chap);S=newState(W,hard);if(cp){S.cp=cp;S.prac=true;spawn(W,S);S.max=W.void?W.lamps[cp].h:S.p.y}zones(false);enter();trail=cp?null:newTrail();lineUp();const L=W.lamps[cp];toast(L.name,L.tip,W.void?5200:3600)}
+function begin(cp){if(!ready||busy)return;cp=+cp||0;audio();use(chap);S=newState(W,hard);if(cp){S.cp=cp;S.prac=true;spawn(W,S);S.max=W.void?W.lamps[cp].h:S.p.y}zones(false);enter();trail=cp?null:newTrail();if(!cp)Rank.tried(W.void);lineUp();const L=W.lamps[cp];toast(L.name,L.tip,W.void?5200:3600)}
 /* 구역 골라 시작: 한 번이라도 닿은 등불에서 연습 */
 function zones(on){wzOn=on;$('zones').hidden=!on;if(!on)return;const two=chap===2;if(two)need2();const g=$('zlist'),far=99;g.replaceChildren(...(two?W2:W1).lamps.map((L,i)=>{const b=document.createElement('button'),s=document.createElement('small');b.className='soft';b.disabled=i>far;b.textContent=i>far?'아직 못 가 본 곳':L.name;s.textContent=Math.round(L.h)+(two?'%':'m');b.append(s);b.onclick=()=>{race=null;begin(i)};return b}))}
 function pause(){if(mode!=='play'||S.done)return;store();mode='pause';letGo();ui()}
