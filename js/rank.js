@@ -5,7 +5,9 @@ const E=FB.emu,ID=(E?`http://${E.auth}/identitytoolkit.googleapis.com`:'https://
  ROOT=`projects/${FB.project}/databases/(default)/documents`,DB=(E?`http://${E.db}`:'https://firestore.googleapis.com')+'/v1/'+ROOT;
 const $=i=>document.getElementById(i),load=(k,d)=>{try{return JSON.parse(localStorage.getItem('sandspire3d.'+k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('sandspire3d.'+k,JSON.stringify(v))}catch{}};
 export const on=!!(FB.key&&FB.project);
-const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),SPACE=/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
+/* 3:11.62 : 순위표에 적을 때와 똑같이 0.01초로 반올림한다 */
+export const mmss=t=>{const c=Math.round(t*100);return Math.floor(c/6000)+':'+(c%6000/100).toFixed(2).padStart(5,'0')};
+const SPACE=/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
 export const clean=s=>String(s).replace(SPACE,'').replace(/\s+/g,' ').trim().slice(0,12).trim();
 let name=load('name',''),who=load('who',null),tok=null,tokT=0,busy=null,more=false,mode='hard',ch='',back=null,seq=0;
 async function call(u,o={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(u,{...o,signal:c.signal}),j=await r.json().catch(()=>null);if(!r.ok){const e=Error('http '+r.status);e.status=r.status;throw e}return j}finally{clearTimeout(t)}}
@@ -42,9 +44,9 @@ async function mine(m){if(!who)return null;let d;try{d=un(await call(DB+'/'+m+'/
  const r=await call(DB+':runAggregationQuery',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({structuredAggregationQuery:{aggregations:[{alias:'n',count:{}}],structuredQuery:{from:[{collectionId:m}],where:{fieldFilter:{field:{fieldPath:'rank'},op:'LESS_THAN',value:val(d.rank)}}}}})});d.no=+r[0].result.aggregateFields.n.integerValue+1;return d}
 const ICON={m:['폰','<rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M10.6 18h2.8"/>'],c:['컴퓨터','<rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M12 16.5V20M8 20.2h8"/>']};
 const icon=k=>{const e=document.createElement('span');e.className='dev';e.setAttribute('role','img');e.setAttribute('aria-label',ICON[k][0]);e.innerHTML='<svg viewBox="0 0 24 24">'+ICON[k][1]+'</svg>';return e};
-/* 그 기록을 세울 때의 캐릭터 얼굴: tools/faces.py 로 그린 정면 그림(data/face*.svg). 99 는 직접 넣은 캐릭터(모델과 그림은 그 기기에만 있다), 모르는 예전 기록은 흐린 사람 모양 */
+/* 그 기록을 세울 때의 캐릭터 얼굴: tools/faces 로 만든 정면 사진(data/face*.jpg). 99 는 직접 넣은 캐릭터(모델과 그림은 그 기기에만 있다), 모르는 예전 기록은 흐린 사람 모양 */
 const FACE={0:'여행자',1:'IShowSpeed',99:'직접 넣은 캐릭터'};
-const face=k=>{const i=document.createElement('img');i.className='fc';i.src=`data/face${FACE[k]?k:'no'}.svg?v=1`;i.alt=FACE[k]||'';i.width=i.height=40;return i};
+const face=k=>{const i=document.createElement('img');i.className='fc';i.src=`data/face${FACE[k]?k:'no'}.jpg?v=2`;i.alt=FACE[k]||'';i.width=i.height=40;return i};
 /* 동그란 재생 버튼. 길이 없는 1등에게는 흐리게 보이고, 누르면 까닭을 그 줄에 적는다 */
 const play=(d,t,no1,say)=>{const b=document.createElement('button'),c=ch?2:1;b.type='button';b.className='go'+(t?'':' off');b.setAttribute('aria-label',d.name+'의 그림자와 같이 달리기');b.innerHTML='<svg viewBox="0 0 12 12"><path d="M3 1.2v9.6L11 6z"/></svg>';
  b.onclick=async()=>{const no=t?race.ask(c):'저장된 길이 없어요';if(no)return say(no);if(b.hasAttribute('aria-busy'))return;b.setAttribute('aria-busy',true);say('길을 불러오는 중이에요');const k=seq;try{const g=await route(race.col(c),t);if(k!==seq)return;await race.wait(g);if(k!==seq)return;if(!race.go(c,g,no1))throw 0;close()}catch{say('길을 불러오지 못했어요. 인터넷 연결을 확인해 주세요')}finally{b.removeAttribute('aria-busy')}};return b};

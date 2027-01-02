@@ -6,7 +6,7 @@ import {U,SUN,worldMat,desert,sky,canyon,mantas,rideManta,gusts,textures,pieces}
 import {Hero,setMine} from './hero.js';import {convert} from './mine.js';import {CAST,fetchHero} from './cast.js';import {buildWorld2,toFrame} from './world2.js';import {Look2} from './look2.js';import {newTrail,rec,whole,pack,unpack,when} from './trail.js';import {Shade} from './shade.js';
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('sandspire3d.'+k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('sandspire3d.'+k,JSON.stringify(v))}catch{}};
-const mmss=t=>(t/60|0)+':'+String(t%60|0).padStart(2,'0');
+const mmss=Rank.mmss;
 /* 개발자 버전: 주소 끝에 ?dev 를 붙이면 구역 골라 시작이 나오고 모든 구역이 열린다. 골라 시작한 판은 기록에 남지 않는다 */
 const dev=/[?&](dev|zone)\b/.test(location.search);
 const hard=true;/* 난이도는 하나: 떨어지면 떨어진 대로. 예전에 순한맛으로 저장한 판만 그 규칙으로 이어진다 */
@@ -250,7 +250,7 @@ function orb(dt){const w=where();at2=Math.abs(w-at2)>6?w:at2+(w-at2)*Math.min(1,
  const hi=Math.max(at2,S.max/100*W.N),z=L.findLastIndex(a=>atk>=a),k=Math.round(at2*8)+'|'+Math.round(hi*4)+'|'+z;if(k===orbO)return;orbO=k;
  L.forEach((a,i)=>{const s=a/W.N+G,e=(L[i+1]??W.N)/W.N-G;orbA[i*3+1].setAttribute('d',arc(s,Math.min(e,hi/W.N)));orbA[i*3+2].setAttribute('d',arc(s,Math.min(e,at2/W.N)))});
  $('ome').setAttribute('transform',`rotate(${(at2/W.N*360).toFixed(1)})`);$('ozn').textContent=Math.max(0,z)+1;$('onm').textContent=W.lamps[Math.max(0,z)].name}
-let wide=1,danK=0,heart=0;const DT=1/120,camT=V(),dir=V(),o1=V(),o2=V(),M4=new T.Matrix4(),Q0=new T.Quaternion(),pp=V();let acc=0,last=0,beatN=0,trailT=0,hudT='',saveT=0,slow=0,fast=0;
+let wide=1,danK=0,heart=0;const DT=1/120,camT=V(),dir=V(),o1=V(),o2=V(),M4=new T.Matrix4(),Q0=new T.Quaternion(),pp=V();let acc=0,last=0,beatN=0,trailT=0,hudT='',clkT='',saveT=0,slow=0,fast=0;
 function tick(dt){time+=dt;U.time.value=time;lock=Math.max(0,lock-dt*.85);
  if(mode==='play'){acc+=dt;let ix=(K.r-K.l)+sx,iy=(K.u-K.d)-sy;const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}if(l>=.12)S[stick?'pt':'kt']=(S[stick?'pt':'kt']||0)+dt;/* 손가락으로 움직인 시간, 키보드로 움직인 시간 */if(l<.12||S.done||lock>.25)ix=iy=0;const c=Math.cos(yaw),s=Math.sin(yaw),I={x:s*iy-c*ix,z:c*iy+s*ix,j:!!K.j||jumps.size>0,jp:!!K.jp&&!S.done&&lock<=.25};
   while(acc>=DT){step(W,S,I,DT);if(trail&&!S.done)rec(trail,S);I.jp=false;K.jp=0;acc-=DT}events();look+=dt;
@@ -289,7 +289,7 @@ function tick(dt){time+=dt;U.time.value=time;lock=Math.max(0,lock-dt*.85);
  skyO.far.position.copy(cam.position);skyO.storm.position.y=125-cam.position.y;motes.position.set(cam.position.x-20,cam.position.y-20,cam.position.z-20);
  const f=mode==='title'?o2.set(14,8,-8):o2.copy(S.p);sun.target.position.copy(f);sun.position.copy(f).addScaledVector(SUN,75);
  R.render(scene,cam);if(stage.on)stageDraw();
- if(mode!=='title'){if(W.void)orb(dt);const m=Math.max(0,Math.round(W.void?at2/W.N*100:S.p.y)),n=S.drops.filter(Boolean).length,s=m+mmss(S.clock)+n+S.cp+(W.void?'|'+Math.max(m,Math.round(S.max)):'');if(s!==hudT){hudT=s;$('hi').textContent=W.void?'최고 '+Math.max(m,Math.round(S.max))+'%':'';$('m').firstChild.data=m;$('m').lastChild.textContent=W.void?'%':'m';$('tm').textContent=mmss(S.clock);$('dr').textContent=n+'/'+W.drops.length;$('rail').querySelectorAll('b').forEach((e,i)=>e.classList.toggle('on',i<W.lamps.length?i<=S.cp:S.done))}
+ if(mode!=='title'){if(W.void)orb(dt);const m=Math.max(0,Math.round(W.void?at2/W.N*100:S.p.y)),n=S.drops.filter(Boolean).length,s=m+'|'+n+'|'+S.cp+(W.void?'|'+Math.max(m,Math.round(S.max)):'')+S.done,c=mmss(S.clock);if(c!==clkT)$('tm').textContent=clkT=c;if(s!==hudT){hudT=s;$('hi').textContent=W.void?'최고 '+Math.max(m,Math.round(S.max))+'%':'';$('m').firstChild.data=m;$('m').lastChild.textContent=W.void?'%':'m';$('dr').textContent=n+'/'+W.drops.length;$('rail').querySelectorAll('b').forEach((e,i)=>e.classList.toggle('on',i<W.lamps.length?i<=S.cp:S.done))}
   $('rail').children[0].style.height=Math.min(100,S.max/W.top*100)+'%';$('rail').children[1].style.bottom=T.MathUtils.clamp(S.p.y/W.top*100,0,100)+'%'}
  Snd.update(dt,{ch2:!!W.void,tf:S.tf??1,mode,k:W.void?.35:Math.min(1,Math.max(0,S.p.y/W.top)),vy:S.v.y,sp:Math.hypot(S.v.x,S.v.z),air:!S.g&&!S.climb&&!S.wind,gust:!!S.wind||S.g?.name==='manta'&&S.g.u>0&&S.g.u<1,zone:S.cp,done:S.done})}
 /* 느린 기기에서는 해상도 → 그림자 순서로 자동 절약 */
