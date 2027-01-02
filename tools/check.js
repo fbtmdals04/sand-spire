@@ -14,6 +14,9 @@ srv.listen(0,async()=>{let bad=0;const ok=(n,v)=>{if(!v)bad++;console.log(v?'통
   await p.addInitScript(()=>{const raf=requestAnimationFrame;window.requestAnimationFrame=f=>window.__hold?0:raf(f);window.__hold=true});
   const open=async q=>{await p.goto(`http://localhost:${srv.address().port}/${q}`,{waitUntil:'commit'});await p.waitForFunction(()=>window.__g&&!document.getElementById('start').disabled,null,{timeout:50000,polling:200});await p.evaluate(()=>__g.tick(.04))};
   await open('');ok('처음 온 사람에게 2장과 3장이 잠겨 있음',await p.evaluate(()=>!document.getElementById('c2').offsetParent&&!document.getElementById('c3').offsetParent));
+  /* 3장은 2장을 깬 사람에게만: 1장만 깬 사람에게는 흐린 단추, 2장까지 깬 사람에게는 열린 단추 */
+  for(const[k,v]of[['won1',true],['won2',false]]){await p.evaluate(k=>localStorage.setItem('sandspire3d.'+k,1),k);await open('');const r=await p.evaluate(()=>{const c=i=>document.getElementById(i);c('c3').click();return{off:c('c3').disabled,see:!!c('c3').offsetParent,two:!c('c2').disabled,on:c('c3').getAttribute('aria-pressed')==='true'}});ok(v?'1장만 깬 사람: 2장은 열리고 3장은 잠김':'2장까지 깬 사람: 3장이 열림',r.see&&r.two&&r.off===v&&r.on!==v)}
+  await p.evaluate(()=>localStorage.clear());
   await open('?dev');await p.screenshot({path:out+'/title.png'});
   /* 가로 화면의 첫 화면: 고른 캐릭터가 머리부터 발까지 화면 안에, 메뉴와 겹치지 않게 서 있어야 한다 */
   ok('첫 화면에 캐릭터 전신',await p.evaluate(()=>{const{stage,cam2,V}=__g,H=__g.hero();if(!stage.on)return false;cam2.updateMatrixWorld();const at=(i,dy)=>{const v=H.b[i].getWorldPosition(V());v.y+=dy;v.project(cam2);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},r=document.querySelector('#title .go').getBoundingClientRect().right;return at(4,.4)[1]>0&&[13,16].every(i=>at(i,-.1)[1]<innerHeight)&&[7,10].every(i=>{const x=at(i,0)[0];return x>r&&x<innerWidth})}));
