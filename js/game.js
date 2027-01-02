@@ -139,14 +139,14 @@ function events(){for(const e of S.ev){const k=typeof e==='string'?e:e[0],v=e[1]
  if(k==='goal'){if(!W.void&&!S.prac&&!won1){won1=true;save('won1',1);fresh2=true}sfx('lamp',1.1);[293.7,440,587.3,659.3,880,1174.7].forEach((f,i)=>beep(f,f,1.8,.10,'triangle',i*.16,true));save(rk(),null);siuGo=hero.k===1&&Snd.isBase('1goal');setTimeout(finish,siuGo?6500:3900)}
  }S.ev.length=0}
 /* 1등 그림자. 순위표에서 재생 버튼을 눌러 시작했을 때만 나온다. trail 은 지금 내가 올라가는 길을 적는 공책(누구든 늘 적는다),
-   race 는 같이 달리는 그림자 {c:장, a:길, time, tag}, gT0 은 그림자가 출발한 시각.
+   race 는 같이 달리는 그림자 {c:장, a:길, k:캐릭터, time, tag}, gT0 은 그림자가 출발한 시각.
    MAPV 는 맵 번호: 발판 자리를 바꾸면 그 장의 번호를 올린다. 그래야 옛 맵의 그림자가 허공을 걷지 않는다 */
 const MAPV=3,MAPV2=1,col=c=>c===2?'ghost2_'+MAPV2:'ghost_'+MAPV;
 let trail=null,shade=null,race=null,gOn=true,gT0=0;
-const rival=(c,g,no1)=>{const a=g&&unpack(g.path);return a&&{c,a,time:g.time,no1,tag:(no1?'1등 ':'')+g.name+' '+mmss(g.time)}};
+const rival=(c,g,no1)=>{const a=g&&unpack(g.path);return a&&{c,a,k:CAST.some(x=>x.id===g.chr)?g.chr:0,time:g.time,no1,tag:(no1?'1등 ':'')+g.name+' '+mmss(g.time)}};
 /* 그림자를 나와 나란히 출발시킨다. 1장은 시계 그대로, 2장은 죽으면 처음부터이니 그때마다 다시. 중간 등불에서 이어 가면 그 등불을 지나던 때부터 */
-function lineUp(cont){if(race?.c!==(W.void?2:1)){race=null;shade?.off();return}shade??=new Shade(scene);if(shade.a!==race.a)shade.set(race.a,race.tag);gT0=cont&&!W.void?0:S.clock-(S.cp?when(race.a,W.lamps[S.cp].pos):0)}
-Object.assign(Rank.race,{col,ask:c=>{audio();return c===2&&!open2()?'1장을 먼저 깨면 같이 달릴 수 있어요':!ready||busy?'캐릭터를 불러오는 중이에요. 잠시 뒤에 눌러 주세요':''},go:(c,g,no1)=>{const r=rival(c,g,no1);if(!r||Rank.race.ask(c))return false;race=r;gOn=true;if(chap!==c){chap=c;save('chap',c)}begin(0);return true}});
+function lineUp(cont){if(race?.c!==(W.void?2:1)){race=null;shade?.off();return}shade??=new Shade(scene);if(shade.a!==race.a)shade.set(race.a,race.tag);shade.wear(race.k);if(race.k){const r=race;fetchHero(r.k,setMine).then(()=>{if(race===r)shade.wear(r.k)},()=>{})}gT0=cont&&!W.void?0:S.clock-(S.cp?when(race.a,W.lamps[S.cp].pos):0)}
+Object.assign(Rank.race,{col,ask:c=>{audio();return c===2&&!open2()?'1장을 먼저 깨면 같이 달릴 수 있어요':!ready||busy?'캐릭터를 불러오는 중이에요. 잠시 뒤에 눌러 주세요':''},wait:g=>CAST.some(x=>x.id===g.chr)?fetchHero(g.chr,setMine).catch(()=>{}):null,go:(c,g,no1)=>{const r=rival(c,g,no1);if(!r||Rank.race.ask(c))return false;race=r;gOn=true;if(chap!==c){chap=c;save('chap',c)}begin(0);return true}});
 const store=()=>{if(S&&!S.done&&S.clock>3)save(rk(),{gh:race&&{time:race.time,no1:race.no1},tr:whole(trail,S.clock)?{c0:trail.c0,d:pack(trail.a)}:null,prog:S.prog,v:MAPV,hard:S.hard,cp:S.cp,p:S.p.toArray(),g:!!S.g,clock:S.clock,t:S.t,falls:S.falls,max:S.max,drops:S.drops,fl:S.fl,pt:S.pt,kt:S.kt,prac:!!S.prac})};
 
 /* ── 조작 ── */
@@ -187,8 +187,10 @@ function pause(){if(mode!=='play'||S.done)return;store();mode='pause';letGo();ui
 function resume(){audio();letGo();mode='play';ui()}
 function title(){if(S&&mode!=='title')store();use(1);S=newState(W,hard);mode='title';hero.reset();hero.down=0;beam.material.uniforms.a.value=0;ui()}
 /* 순위표: 처음부터 오른 기록만 보낸다 */
-const post=done=>{if(!S.prac)return Rank.record(S.hard,{time:S.clock,falls:S.falls,drops:S.drops.filter(Boolean).length,height:done?W.top:Math.min(W.top,S.max),done,dev:(S.pt||0)===(S.kt||0)?touch?'m':'c':(S.pt||0)>(S.kt||0)?'m':'c'},W.void)};
-let fresh2=false;function finish(){if(!S.done||mode!=='play')return;const k=S.hard?'hard':'soft',B=W.void?best2:best,old=B[k],rec=!S.prac&&(!old||S.clock<old);if(rec){const n={...B,[k]:S.clock};if(W.void){best2=n;save('best5',n)}else{best=n;save('best4',n)}}$('eh').textContent=W.void?'별의 심장에 닿았어요!':'구조선에 닿았어요!';$('etext').textContent=!S.hard?'예전 순한맛으로 시작해서 기록에는 남지 않아요':S.prac?'중간에서 시작해서 기록에는 남지 않아요':rec?'새로운 최고 기록이에요':'최고 기록은 '+mmss(old);$('et').textContent=mmss(S.clock);$('ef').textContent=S.falls+'번';$('ed').textContent=S.drops.filter(Boolean).length+'/'+W.drops.length;if(fresh2){$('etext').textContent+='. 2장 우주승탑이 열렸어요!';fresh2=false}$('go2').hidden=W.void||!open2();mode='end';if(k==='hard'&&!S.prac&&whole(trail,S.clock)){Rank.keepWay(col(W.void?2:1),S.clock,pack(trail.a))}trail=null;post(true);$('rk2').hidden=!Rank.on||S.prac;ui()}
+/* 순위표에 남기는 캐릭터 번호. 직접 넣은 것은 모두 99 */
+const chr=()=>hero.k>1?99:hero.k;
+const post=done=>{if(!S.prac)return Rank.record(S.hard,{chr:chr(),time:S.clock,falls:S.falls,drops:S.drops.filter(Boolean).length,height:done?W.top:Math.min(W.top,S.max),done,dev:(S.pt||0)===(S.kt||0)?touch?'m':'c':(S.pt||0)>(S.kt||0)?'m':'c'},W.void)};
+let fresh2=false;function finish(){if(!S.done||mode!=='play')return;const k=S.hard?'hard':'soft',B=W.void?best2:best,old=B[k],rec=!S.prac&&(!old||S.clock<old);if(rec){const n={...B,[k]:S.clock};if(W.void){best2=n;save('best5',n)}else{best=n;save('best4',n)}}$('eh').textContent=W.void?'별의 심장에 닿았어요!':'구조선에 닿았어요!';$('etext').textContent=!S.hard?'예전 순한맛으로 시작해서 기록에는 남지 않아요':S.prac?'중간에서 시작해서 기록에는 남지 않아요':rec?'새로운 최고 기록이에요':'최고 기록은 '+mmss(old);$('et').textContent=mmss(S.clock);$('ef').textContent=S.falls+'번';$('ed').textContent=S.drops.filter(Boolean).length+'/'+W.drops.length;if(fresh2){$('etext').textContent+='. 2장 우주승탑이 열렸어요!';fresh2=false}$('go2').hidden=W.void||!open2();mode='end';if(k==='hard'&&!S.prac&&whole(trail,S.clock)){Rank.keepWay(col(W.void?2:1),S.clock,pack(trail.a),chr())}trail=null;post(true);$('rk2').hidden=!Rank.on||S.prac;ui()}
 
 /* 내 효과음: 캐릭터마다 네 가지. 고른 파일은 이 기기에만 저장된다 */
 const SN={jump:'점프할 때',rare:'점프할 때 가끔 (10%)',fall:'높은 곳에서 떨어질 때',lamp:'등불에 닿을 때',goal:'끝까지 깼을 때'};let mySnd={},slot='';

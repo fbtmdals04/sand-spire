@@ -4,13 +4,15 @@ import * as T from './three.bundle.js';import {Hero} from './hero.js';import {at
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),ONE=V(1,1,1);
 export class Shade{
  constructor(scene){const G=this.G=new T.Group();G.matrixAutoUpdate=false;G.visible=false;scene.add(G);const H=this.h=new Hero(G);
-  /* 몸은 짙고 가장자리만 금빛: 낮의 사막에서도 밤의 우주에서도 보인다. 먼저 앞뒤 거리만 적어(pre) 팔다리가 겹쳐 비치지 않게 한다 */
-  const m=this.m=new T.MeshLambertMaterial({color:'#000',emissive:'#ffb526',transparent:true,opacity:.6,fog:false,toneMapped:false,side:T.DoubleSide});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),1.6);outgoingLight=mix(vec3(.16,.05,.02),vec3(1.,.72,.16),smoothstep(.12,.62,rim));diffuseColor.a*=.62+.6*rim;\n#include <opaque_fragment>').replace('#include <common>','#include <common>\n#ifndef FLAT_SHADED\nvarying vec3 vNormal;\n#endif').replace('#include <normal_pars_fragment>','')};
+  /* 그때 쓴 캐릭터의 색을 어둡게 비치고 가장자리만 금빛: 낮의 사막에서도 밤의 우주에서도 보인다. 먼저 앞뒤 거리만 적어(pre) 팔다리가 겹쳐 비치지 않게 한다 */
+  const m=this.m=new T.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.6,fog:false,toneMapped:false,side:T.DoubleSide});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),1.6);outgoingLight=mix(vec3(.10,.035,.015)+diffuseColor.rgb*.62,vec3(1.,.72,.16),smoothstep(.12,.62,rim));diffuseColor.a*=.62+.6*rim;\n#include <opaque_fragment>').replace('#include <common>','#include <common>\n#ifndef FLAT_SHADED\nvarying vec3 vNormal;\n#endif').replace('#include <normal_pars_fragment>','')};
   const pre=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide});H.plain=true;H.l.visible=false;H.pl.visible=false;
   const both=(q,add)=>{q.castShadow=q.receiveShadow=false;q.material=m;q.renderOrder=6;add(q)};
-  both(H.m,q=>{const c=new T.SkinnedMesh(q.geometry,pre);c.bind(q.skeleton,q.bindMatrix);c.frustumCulled=false;c.renderOrder=5;q.parent.add(c)});both(H.c,q=>{const c=new T.Mesh(q.geometry,pre);c.frustumCulled=false;c.renderOrder=5;this.c2=c;G.add(c)});
+  both(H.m,q=>{const c=new T.SkinnedMesh(q.geometry,pre);c.bind(q.skeleton,q.bindMatrix);c.frustumCulled=false;c.renderOrder=5;q.parent.add(c);this.m2=c});both(H.c,q=>{const c=new T.Mesh(q.geometry,pre);c.frustumCulled=false;c.renderOrder=5;this.c2=c;G.add(c)});
   const c=this.cv=document.createElement('canvas');c.width=512;c.height=128;this.tx=new T.CanvasTexture(c);this.tx.colorSpace=T.SRGBColorSpace;this.tag=new T.Sprite(new T.SpriteMaterial({map:this.tx,transparent:true,depthTest:false,depthWrite:false,fog:false,toneMapped:false}));/* 이름은 벽 너머에서도 보여서 어디쯤 갔는지 알 수 있다 */this.tag.renderOrder=7;G.add(this.tag);this.o={};this.S={p:V(),v:V(),climb:null};this.off()}
  off(){this.a=null;this.G.visible=false}
+ /* 캐릭터 바꾸기. 모델을 아직 못 받았으면 여행자 모습 */
+ wear(k){const H=this.h;H.set(k);if(this.m2.geometry===H.m.geometry)return;this.m2.geometry=H.m.geometry;this.m.map=H.tex;this.m.needsUpdate=true}
  /* 길과 이름 바꾸기 */
  set(a,name){this.a=a;this.last=-9;const g=this.cv.getContext('2d');g.clearRect(0,0,512,128);g.font='800 54px Hahmlet,"Noto Serif KR",serif';g.textAlign='center';g.textBaseline='middle';const w=Math.min(500,g.measureText(name).width+56);g.fillStyle='#34150fc8';g.beginPath();g.roundRect?g.roundRect(256-w/2,20,w,88,28):g.rect(256-w/2,20,w,88);g.fill();g.fillStyle='#ffd66b';g.fillText(name,256,66,460);this.tx.needsUpdate=true}
  /* t 초의 모습을 보인다. F 는 2장의 세상 기울기, me 는 내 자리, eye 는 카메라 */

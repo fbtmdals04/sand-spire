@@ -6,8 +6,9 @@ service cloud.firestore {
         let d = request.resource.data;
         return mode in ['soft', 'hard', 'soft2', 'hard2']
           && request.auth != null && request.auth.uid == uid
-          && d.keys().hasOnly(['name','rank','time','falls','drops','height','done','at','dev'])
+          && d.keys().hasOnly(['name','rank','time','falls','drops','height','done','at','dev','chr'])
           && (!('dev' in d) || d.dev in ['m', 'c'])
+          && (!('chr' in d) || (d.chr is int && d.chr >= 0 && d.chr <= 99))
           && d.keys().hasAll(['name','rank','time','falls','drops','height','done','at'])
           && d.name is string && d.name.size() >= 1 && d.name.size() <= 12
           && d.rank is number && d.time is number && d.time >= 0 && d.time < 1000000
@@ -30,9 +31,10 @@ service cloud.firestore {
         let d = request.resource.data;
         return kind()
           && request.auth != null && request.auth.uid == uid
-          && d.keys().hasOnly(['name','time','path','at']) && d.keys().hasAll(['name','time','path','at'])
+          && d.keys().hasOnly(['name','time','path','at','chr']) && d.keys().hasAll(['name','time','path','at'])
           && d.name is string && d.name.size() >= 1 && d.name.size() <= 12
           && d.time is number && d.time >= (two() ? 90 : 120) && d.time < 1000000
+          && (!('chr' in d) || (d.chr is int && d.chr >= 0 && d.chr <= 99))
           && d.path is string && d.path.size() >= 200 && d.path.size() <= 200000
           && d.at == request.time
           && mine().done == true && d.time >= mine().time;
