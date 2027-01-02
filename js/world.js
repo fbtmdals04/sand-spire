@@ -155,10 +155,10 @@ const query={intersectsBounds:x=>x.intersectsBox(sb),intersectsTriangle:t=>{cons
 export function capsule(b,P,cbk){seg.start.set(P.x,P.y+PR,P.z).applyMatrix4(b.inv);seg.end.set(P.x,P.y+PH-PR,P.z).applyMatrix4(b.inv);kB=b;kR=PR/b.s;kF=cbk;iq.copy(b.wq).invert();fit();b.p.bvh.shapecast(query)}
 const mv=V();
 function near(b,P,e=0){return b.solid&&b.box.min.x<P.x+PR+e&&b.box.max.x>P.x-PR-e&&b.box.min.z<P.z+PR+e&&b.box.max.z>P.z-PR-e&&b.box.min.y<P.y+PH&&b.box.max.y>P.y-.05}
-let hS=null,hG=null;const hitBody=(n,d,b)=>{const S=hS,P=S.p,v=S.v;if(n.y>.5){const l=Math.min(d/n.y,.3);mv.set(0,l,0);P.y+=l;if(v.y<=.5)hG=b;return mv}
+let hS=null,hG=null,hW=false;/* 3장은 벽에 바짝 붙어 서서 뛰어도 매달린다 */const hitBody=(n,d,b)=>{const S=hS,P=S.p,v=S.v;if(n.y>.5){const l=Math.min(d/n.y,.3);mv.set(0,l,0);P.y+=l;if(v.y<=.5)hG=b;return mv}
  if(n.y<-.5){mv.copy(n).multiplyScalar(d);P.add(mv);if(v.y>0)v.y=0;return mv}
- if(b.kind==='lane')S.bump=b;const h=Math.hypot(n.x,n.z)||1;mv.set(n.x/h*d,0,n.z/h*d);P.add(mv);const into=v.x*n.x/h+v.z*n.z/h;if(into<0){v.x-=into*n.x/h;v.z-=into*n.z/h}if(into<-.2){S.wall=true}return mv};
-function collide(W,S){const P=S.p,v=S.v;S.wall=false;hS=S;hG=null;
+ if(b.kind==='lane')S.bump=b;const h=Math.hypot(n.x,n.z)||1;mv.set(n.x/h*d,0,n.z/h*d);P.add(mv);const into=v.x*n.x/h+v.z*n.z/h;if(into<0){v.x-=into*n.x/h;v.z-=into*n.z/h}if(into<(hW?-.05:-.2)){S.wall=true}return mv};
+function collide(W,S){const P=S.p,v=S.v;S.wall=false;hS=S;hG=null;hW=!!W.run;
  for(let pass=0;pass<2;pass++)for(const b of W.bodies)if(near(b,P))capsule(b,P,hitBody);
  let g=hG;
  if(W.void)return g;const gh=groundH(P.x,P.z);if(P.y<=gh){P.y=gh;if(v.y<=0)g='sand'}
@@ -182,7 +182,7 @@ const DOWN=V(0,-1,0),ro=V();
 export const down=(W,x,y,z,len)=>ray(W,ro.set(x,y,z),DOWN,len);
 
 /* 발밑 재질: 모래, 돌, 나무, 금속, 천 */
-export function surface(W,S){if(S.g==='sand')return'sand';const h=down(W,S.p.x,S.p.y+.4,S.p.z,1);if(!h)return'stone';if(h.b==='sand')return'sand';const m=h.b.p.geo.attributes.aM;return m?['stone','stone','wood','metal','cloth'][Math.round(m.getX(h.vi))]:'stone'}
+export function surface(W,S){if(S.g==='sand')return'sand';const h=down(W,S.p.x,S.p.y+.4,S.p.z,1);if(!h)return'stone';if(h.b==='sand')return'sand';if(h.b.snd)return h.b.snd;const m=h.b.p.geo.attributes.aM;return m?['stone','stone','wood','metal','cloth'][Math.round(m.getX(h.vi))]:'stone'}
 
 export function newState(W,hard){const s={hard,p:V(),v:V(),g:null,t:0,clock:0,cp:0,face:0,coy:0,buf:0,cut:false,peak:0,max:0,falls:0,climb:null,wall:false,wt:0,air:0,done:false,ev:[],drops:W.drops.map(()=>false)};spawn(W,s);return s}
 /* 하늘 구역에서는 중력이 약해요 */
@@ -192,7 +192,7 @@ export function spawn(W,S){if(W.void)return W.spawn(W,S);setFrame(null);S.fl=0;S
 /* 1/120초 한 걸음. I={x,z: 세계 기준 방향(길이 0~1), j: 점프 누름, jp: 방금 누름} */
 const to=V();
 export function step(W,S,I,dt){
- S.t+=dt;if(!S.done)S.clock+=dt;if(W.void)W.pre(W,S,dt);moveBodies(W,S,dt);if(W.void&&W.mid(W,S,I,dt))return;const P=S.p,v=S.v,len=Math.min(1,Math.hypot(I.x,I.z));
+ S.t+=dt;if(!S.done)S.clock+=dt;if(W.pre)W.pre(W,S,dt);moveBodies(W,S,dt);if(W.mid&&W.mid(W,S,I,dt))return;const P=S.p,v=S.v,len=Math.min(1,Math.hypot(I.x,I.z));
  if(S.g&&S.g!=='sand'&&S.g.kind&&S.g.kind!=='bounce'&&S.g.kind!=='launch')P.applyMatrix4(S.g.old).applyMatrix4(S.g.m);
  if(len>.1){const a=Math.atan2(I.x,I.z),d=Math.atan2(Math.sin(a-S.face),Math.cos(a-S.face));S.face+=d*Math.min(1,dt*14)}
  S.buf=I.jp?.14:S.buf-dt;
@@ -201,7 +201,8 @@ export function step(W,S,I,dt){
  const G=gravAt(W,P.y);
  if(S.g&&S.g.kind==='launch'&&S.g.next){if(!S.lt)S.ev.push(['charge',S.g]);S.lt+=dt;if(S.lt>.6){const b=S.g,n=b.next,t=b.o.t;S.lt=0;to.copy(n.stand).applyMatrix4(n.m);v.set((to.x-P.x)/t,(to.y+.1-P.y+.5*G*t*t)/t,(to.z-P.z)/t);S.g=null;S.coy=0;S.cut=false;S.fly=t+.3;S.face=Math.atan2(v.x,v.z);S.ev.push(['launch',b])}}else S.lt=0;
  if(S.fly>0){S.fly-=dt;S.peak=P.y;if(S.g||S.wall)S.fly=0}
- const gr=!!S.g,ac=S.fly>0?0:(gr?52:20)*dt,tx=I.x*RUN,tz=I.z*RUN,dx=tx-v.x,dz=tz-v.z,dl=Math.hypot(dx,dz);if(dl>ac){v.x+=dx/dl*ac;v.z+=dz/dl*ac}else if(!(S.fly>0)){v.x=tx;v.z=tz}
+ /* 3장(W.run)은 달리는 빠르기가 그때그때 다르고(mom), 달리는 열차에서 뛰면 그 빠르기를 이어 간다(bx, bz) */
+ const gr=!!S.g,cy=!!W.run,ac=S.fly>0?0:(gr?52:20)*(cy&&S.wj>0?.1:1)*dt,rs=cy?S.mom:RUN,tx=I.x*rs+(cy&&!gr?S.bx:0),tz=I.z*rs+(cy&&!gr?S.bz:0),dx=tx-v.x,dz=tz-v.z,dl=Math.hypot(dx,dz);if(dl>ac){v.x+=dx/dl*ac;v.z+=dz/dl*ac}else if(!(S.fly>0)){v.x=tx;v.z=tz}
  S.coy=gr?.11:S.coy-dt;let jumped=false;
  if(S.buf>0&&S.coy>0){v.y=JUMP;S.g=null;S.coy=S.buf=0;S.cut=true;jumped=true;S.fl=(S.fl|0)+1;for(const b of W.bodies)if(b.kind==='flip')b.solid=(S.fl&1)===b.o.c;S.ev.push('jump')}
  if(S.cut&&v.y>0&&!I.j){v.y*=.55;S.cut=false}
@@ -221,6 +222,6 @@ function land(W,S,b,hit){const drop=S.peak-S.p.y;
  if(b.kind==='fall'&&!b.ft){b.ft=1e-6;S.ev.push(['creak',b])}
  for(let i=S.cp+1;i<W.lamps.length;i++)if(W.lamps[i].b===b){S.cp=i;S.ev.push(['lamp',W.lamps[i]])}
  if((b===W.goal||b===W.ship)&&!S.done){S.done=true;S.ev.push(['goal'])}}
-function after(W,S){const P=S.p;if((S.ck=(S.ck|0)+1)%8===0&&!S.climb)eject(W,S);if(W.void)return W.post(W,S);S.max=Math.max(S.max,P.y);W.drops.forEach((d,i)=>{if(!S.drops[i]&&Math.hypot(d.x-P.x,d.z-P.z)<.85&&Math.abs(d.y-P.y-.75)<1.1){S.drops[i]=true;S.ev.push(['drop',d])}});
+function after(W,S){const P=S.p;if((S.ck=(S.ck|0)+1)%8===0&&!S.climb)eject(W,S);if(W.post)return W.post(W,S);S.max=Math.max(S.max,P.y);W.drops.forEach((d,i)=>{if(!S.drops[i]&&Math.hypot(d.x-P.x,d.z-P.z)<.85&&Math.abs(d.y-P.y-.75)<1.1){S.drops[i]=true;S.ev.push(['drop',d])}});
  const r=Math.hypot(P.x,P.z);if(r>200){P.x*=200/r;P.z*=200/r}
  if(!S.hard&&!S.done&&S.cp&&P.y<W.lamps[S.cp].h-9){S.falls++;spawn(W,S);S.ev.push(['back'])}}

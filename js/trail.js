@@ -10,7 +10,7 @@ const _q=new T.Quaternion(),_v=V(),_u=V();
 export const newTrail=(c0=0,a=[])=>({c0,a});
 export function rec(R,S){const n=R.a.length/5;if(R.off||S.clock-R.c0<n/HZ-1e-6)return;if(n>=MAXN){R.off=true;R.a=[];return}
  let k=2,f=S.face;_v.copy(S.p);if(S.F){_q.copy(S.F.q).invert();_v.sub(S.F.p).applyQuaternion(_q);_u.copy(Y).applyQuaternion(_q);let m=-2;AX.forEach((a,i)=>{const d=a.dot(_u);if(d>m){m=d;k=i}});_u.set(Math.sin(f),0,Math.cos(f)).applyQuaternion(_q).applyQuaternion(UPQ[k]);f=Math.atan2(_u.x,_u.z)}
- R.a.push(Math.round(_v.x*Q),Math.round(_v.y*Q),Math.round(_v.z*Q),Math.round(f/6.283185*64)&63,(S.g?1:0)|(S.climb?2:0)|(S.wind?4:0)|k<<3)}
+ R.a.push(Math.round(_v.x*Q),Math.round(_v.y*Q),Math.round(_v.z*Q),Math.round(f/6.283185*64)&63,(S.rail?S.rh>0?0:6:S.wr?S.wr.w.n.x*Math.cos(S.face)-S.wr.w.n.z*Math.sin(S.face)<0?3:7:(S.g?1:0)|(S.climb?2:0)|(S.wind?4:0))|k<<3)}/* 3장의 자세: 6 레일, 3 왼쪽 벽, 7 오른쪽 벽 */
 /* 공책이 시계와 맞는지: 중간이 비어 있으면 못 쓴다 */
 export const whole=(R,clock)=>!!R&&!R.off&&Math.abs(R.a.length/5/HZ-(clock-R.c0))<.5;
 /* 줄이기: 자리는 '바로 앞의 움직임에서 얼마나 달라졌는지'만 적는다 */
@@ -24,6 +24,6 @@ export function unpack(t){try{if(typeof t!=='string'||t.length>2e5)return null;c
 export function at(a,t,o){const n=a.length/5,x=Math.max(0,Math.min(n-1,t*HZ)),i=Math.min(n-2,Math.floor(x)),u=x-i,k=u<.5?i:i+1,K=a[k*5+4]>>3,R=UPQ[K],P=(j,w)=>{j=Math.max(0,Math.min(n-1,j))*5;return w.set(a[j],a[j+1],a[j+2]).divideScalar(Q).applyQuaternion(R)};
  const p0=P(i-1,o.a??=V()),p1=P(i,o.b??=V()),p2=P(i+1,o.c??=V()),p3=P(i+2,o.d??=V()),end=x>=n-1;o.p??=V();o.v??=V();
  if(p1.distanceTo(p2)>6){o.p.copy(u<.5?p1:p2);o.v.set(0,0,0)}/* 등불로 옮겨진 자리 */else{const far=p0.distanceTo(p1)>6||p2.distanceTo(p3)>6;for(const c of'xyz'){const A=p1[c],B=p2[c],m=far?B-A:(B-p0[c])/2,w=far?B-A:(p3[c]-A)/2,d=A-B;o.p[c]=((2*d+m+w)*u-3*d-2*m-w)*u*u+m*u+A;o.v[c]=end?0:((3*(2*d+m+w)*u+2*(-3*d-2*m-w))*u+m)*HZ}}
- const f=a[i*5+3],g=((a[i*5+8]-f+96)&63)-32;o.face=(f+(a[i*5+9]>>3===a[i*5+4]>>3?g*u:u<.5?0:g))/64*6.283185;const s=a[k*5+4];o.g=!!(s&1);o.climb=!!(s&2);o.wind=!!(s&4);o.up=K;o.i=i;return o}
+ const f=a[i*5+3],g=((a[i*5+8]-f+96)&63)-32;o.face=(f+(a[i*5+9]>>3===a[i*5+4]>>3?g*u:u<.5?0:g))/64*6.283185;const s=a[k*5+4];o.s=s&7;o.g=!!(s&1);o.climb=!!(s&2);o.wind=!!(s&4);o.up=K;o.i=i;return o}
 /* 그 자리(별의 좌표)를 처음 지나간 때. 중간 등불에서 이어 갈 때 나란히 출발시키려고 쓴다 */
 export function when(a,p,r=2.5){for(let i=0;i<a.length;i+=5)if(Math.hypot(a[i]/Q-p.x,a[i+1]/Q-p.y,a[i+2]/Q-p.z)<r)return i/5/HZ;return 0}
