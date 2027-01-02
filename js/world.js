@@ -149,16 +149,18 @@ function moveBodies(W,S,dt){for(const b of W.bodies){const k=b.kind;if(!k||k==='
 
 /* 충돌 */
 const seg=new T.Line3(),sb=new T.Box3(),tp=V(),cp=V(),dv=V(),iq=new T.Quaternion(),cb=new T.Box3();
-export function capsule(b,P,cbk){seg.start.set(P.x,P.y+PR,P.z).applyMatrix4(b.inv);seg.end.set(P.x,P.y+PH-PR,P.z).applyMatrix4(b.inv);const r=PR/b.s;iq.copy(b.wq).invert();
- const fit=()=>{sb.makeEmpty();sb.expandByPoint(seg.start);sb.expandByPoint(seg.end);sb.min.addScalar(-r);sb.max.addScalar(r)};fit();
- b.p.bvh.shapecast({intersectsBounds:x=>x.intersectsBox(sb),intersectsTriangle:t=>{const d=t.closestPointToSegment(seg,tp,cp);if(d>=r)return false;dv.subVectors(cp,tp);if(dv.lengthSq()<1e-9){t.getNormal(dv)}dv.normalize().applyQuaternion(b.wq);const mv=cbk(dv,(r-d)*b.s,b);if(mv){mv.applyQuaternion(iq).multiplyScalar(1/b.s);seg.start.add(mv);seg.end.add(mv);fit()}return false}})}
+/* 물건 하나와 주인공(알약 모양)이 겹치는 삼각형마다 cbk 를 부른다. 겹쳐 부르지 않으므로 쓰는 것들을 한 벌만 둔다 */
+let kB=null,kR=0,kF=null;const fit=()=>{sb.makeEmpty();sb.expandByPoint(seg.start);sb.expandByPoint(seg.end);sb.min.addScalar(-kR);sb.max.addScalar(kR)};
+const query={intersectsBounds:x=>x.intersectsBox(sb),intersectsTriangle:t=>{const b=kB,d=t.closestPointToSegment(seg,tp,cp);if(d>=kR)return false;dv.subVectors(cp,tp);if(dv.lengthSq()<1e-9){t.getNormal(dv)}dv.normalize().applyQuaternion(b.wq);const mv=kF(dv,(kR-d)*b.s,b);if(mv){mv.applyQuaternion(iq).multiplyScalar(1/b.s);seg.start.add(mv);seg.end.add(mv);fit()}return false}};
+export function capsule(b,P,cbk){seg.start.set(P.x,P.y+PR,P.z).applyMatrix4(b.inv);seg.end.set(P.x,P.y+PH-PR,P.z).applyMatrix4(b.inv);kB=b;kR=PR/b.s;kF=cbk;iq.copy(b.wq).invert();fit();b.p.bvh.shapecast(query)}
 const mv=V();
 function near(b,P,e=0){return b.solid&&b.box.min.x<P.x+PR+e&&b.box.max.x>P.x-PR-e&&b.box.min.z<P.z+PR+e&&b.box.max.z>P.z-PR-e&&b.box.min.y<P.y+PH&&b.box.max.y>P.y-.05}
-function collide(W,S){const P=S.p,v=S.v;let g=null;S.wall=false;
- for(let pass=0;pass<2;pass++)for(const b of W.bodies){if(!near(b,P))continue;
-  capsule(b,P,(n,d)=>{if(n.y>.5){const l=Math.min(d/n.y,.3);mv.set(0,l,0);P.y+=l;if(v.y<=.5)g=b;return mv}
-   if(n.y<-.5){mv.copy(n).multiplyScalar(d);P.add(mv);if(v.y>0)v.y=0;return mv}
-   if(b.kind==='lane')S.bump=b;const h=Math.hypot(n.x,n.z)||1;mv.set(n.x/h*d,0,n.z/h*d);P.add(mv);const into=v.x*n.x/h+v.z*n.z/h;if(into<0){v.x-=into*n.x/h;v.z-=into*n.z/h}if(into<-.2){S.wall=true}return mv})}
+let hS=null,hG=null;const hitBody=(n,d,b)=>{const S=hS,P=S.p,v=S.v;if(n.y>.5){const l=Math.min(d/n.y,.3);mv.set(0,l,0);P.y+=l;if(v.y<=.5)hG=b;return mv}
+ if(n.y<-.5){mv.copy(n).multiplyScalar(d);P.add(mv);if(v.y>0)v.y=0;return mv}
+ if(b.kind==='lane')S.bump=b;const h=Math.hypot(n.x,n.z)||1;mv.set(n.x/h*d,0,n.z/h*d);P.add(mv);const into=v.x*n.x/h+v.z*n.z/h;if(into<0){v.x-=into*n.x/h;v.z-=into*n.z/h}if(into<-.2){S.wall=true}return mv};
+function collide(W,S){const P=S.p,v=S.v;S.wall=false;hS=S;hG=null;
+ for(let pass=0;pass<2;pass++)for(const b of W.bodies)if(near(b,P))capsule(b,P,hitBody);
+ let g=hG;
  if(W.void)return g;const gh=groundH(P.x,P.z);if(P.y<=gh){P.y=gh;if(v.y<=0)g='sand'}
  return g}
 function free(W,P){let ok=true;for(const b of W.bodies)if(ok&&near(b,P))capsule(b,P,(n,d)=>{if(d>.07&&n.y<.5)ok=false;return null});return ok}

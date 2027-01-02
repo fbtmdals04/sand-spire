@@ -1,6 +1,6 @@
 /* 화면, 조작, 소리. 맵은 level.js, 물리는 world.js 에 있어요 */
 import * as T from './three.bundle.js';
-import {buildWorld,newState,spawn,step,ray,gravAt,down,groundH,spireR,noise,surface,carve} from './world.js';import * as Rank from './rank.js';import {BEAT} from './level.js';
+import {buildWorld,newState,spawn,step,ray,gravAt,down,groundH,spireR,noise,surface,carve,setFrame} from './world.js';import * as Rank from './rank.js';import {BEAT} from './level.js';
 import * as Snd from './sound.js';
 import {U,SUN,worldMat,desert,sky,canyon,mantas,rideManta,gusts,textures,pieces} from './look.js';
 import {Hero,setMine} from './hero.js';import {convert} from './mine.js';import {CAST,fetchHero} from './cast.js';import {buildWorld2,toFrame} from './world2.js';import {Look2} from './look2.js';import {newTrail,rec,whole,pack,unpack,when} from './trail.js';import {Shade} from './shade.js';
@@ -18,7 +18,7 @@ let won1=!!(load('won1',0)||best.hard||best.soft||load('sent',{}).hard?.rank<1e5
 
 /* ── 렌더러 ── */
 let R;try{R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch{$('start').textContent='이 기기에서는 3D를 켤 수 없어요';throw 0}
-R.shadowMap.enabled=true;R.shadowMap.type=T.BasicShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.0;document.body.prepend(R.domElement);const cv=R.domElement;
+R.debug.checkShaderErrors=dev;/* 오류 기록을 물어보면 그때마다 멈춰 기다린다. 개발자 주소에서만 */R.shadowMap.enabled=true;R.shadowMap.type=T.BasicShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.0;document.body.prepend(R.domElement);const cv=R.domElement;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(56,1,.1,2600);
 const sun=new T.DirectionalLight('#fff',4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-17,right:17,top:17,bottom:-17,near:1,far:150});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;sun.shadow.radius=2.5;scene.add(sun,sun.target);
 const RMAX=Math.min(devicePixelRatio||1,1.5);let ratio=touch?Math.min(RMAX,1.1):RMAX,qual=load('qual','auto');
@@ -83,7 +83,15 @@ function stageStop(){stage.q=null;stage.S.done=false;Snd.quiet()}
 function stageDraw(){const w=innerWidth,h=innerHeight,z=stage.zoom,D=4.75+1.7*z,y=STG.y+.49*z;/* 뛸 때는 머리와 손이 잘리지 않게 카메라가 물러난다 */cam2.position.set(STG.x+Math.sin(STA)*D,y+.98,STG.z-Math.cos(STA)*D);cam2.lookAt(STG.x,y+.90,STG.z);cam2.aspect=w/h;cam2.setViewOffset(w,h,w/2-stage.x,0,w,h);
  if(hero.k)hero.pl.intensity=0;/* 등불이 없는 캐릭터에 등불 빛이 비치지 않게 */const m=motes.visible;G1.visible=motes.visible=false;stage.rock.visible=true;stage.feet.forEach((f,i)=>{hero.b[i?16:13].getWorldPosition(o1);const a=hero.g.rotation.y,n=Math.max(.15,1-Math.max(0,o1.y-STG.y-.1)*2);f.scale.set(.42*n,1,.42*n);f.position.set(o1.x-STG.x+Math.sin(a)*.05,.014,o1.z-STG.z+Math.cos(a)*.05)});sun.target.position.copy(STG);sun.position.copy(STG).addScaledVector(SUN,75);R.autoClear=false;R.clearDepth();R.render(scene,cam2);R.autoClear=true;G1.visible=true;motes.visible=m;stage.rock.visible=false}
 let wat;const rail=()=>{const rl=$('rail');rl.querySelectorAll('b').forEach(e=>e.remove());for(const h of[...W.lamps.map(L=>L.h/W.top*100),100]){const e=document.createElement('b');e.style.bottom=h+'%';rl.append(e)}hudT=''};
-function need2(){if(W2)return;W2=buildWorld2();newState(W2,false);L2=new Look2(W2,{lampGeo:W1.prop('lantern_standing').geo,lampMat:mats.lamp,glow,dropG,water:wat});L2.g.visible=false;scene.add(L2.g);wear()}
+/* 2장 준비: 만들기(build2)와 미리 그려 두기(warm2). 첫 화면에서 2장을 고르거나 1장을 깨면 뒤에서 미리 해 둔다(prep2). 그 전에 시작을 누르면 그 자리에서 마저 한다(need2) */
+let hot2=false,wait2=false;function build2(){if(W2)return;W2=buildWorld2();newState(W2,false);if(!W.void)setFrame(null);L2=new Look2(W2,{lampGeo:W1.prop('lantern_standing').geo,lampMat:mats.lamp,glow,dropG,water:wat});L2.g.visible=false;scene.add(L2.g);L2.gh.set(hero.k)}
+function warm2(){if(hot2)return;hot2=true;const g=G1.visible;G1.visible=false;L2.g.visible=true;warm(L2.g,[L2.M,L2.Mdoor,L2.Mveil,L2.Mghost,L2.Moff],W2.path[0].mesh.geometry);G1.visible=g;L2.g.visible=!!W.void}
+function need2(){build2();warm2()}
+function prep2(){if(hot2||wait2||!ready)return;wait2=true;setTimeout(()=>{build2();if(!hot2)R.compileAsync(L2.g,cam,scene).catch(()=>{}).then(warm2)},120)}
+/* 처음 보는 물건은 그 순간에 그리기 준비를 하느라 게임이 멈칫한다. 그래서 불러올 때 숨은 것, 화면 밖의 것까지 구석에 작게 한 번 그려 둔다.
+   바로 이어서 진짜 화면을 그리므로 눈에 보이지 않는다. extra 는 나중에 바꿔 입히는 재질 */
+function warm(root,extra=[],geo=null){const hid=[],cul=[],tmp=new T.Group();root.traverse(o=>{if(o.isLight)return;if(!o.visible){hid.push(o);o.visible=true}if(o.frustumCulled&&o.geometry){cul.push(o);o.frustumCulled=false}});
+ for(const m of extra){const q=new T.Mesh(geo,m);q.frustumCulled=false;tmp.add(q)}scene.add(tmp);const vp=R.getViewport(new T.Vector4());R.setViewport(0,0,8,8);R.render(scene,cam);R.setViewport(vp);scene.remove(tmp);for(const o of hid)o.visible=false;for(const o of cul)o.frustumCulled=true}
 function use(n){if(n===2)need2();const w=n===2?W2:W1;if(w===W)return;W=w;dropM=n===2?L2.dropM:D1;lampM=n===2?L2.lampM:lp1;G1.visible=n!==2;if(L2)L2.g.visible=n===2;envI=-1;squish=null;rail()}
 /* 모래 먼지: 부드러운 연기 스프라이트 */
 const smokeTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');for(let i=0;i<46;i++){const a=i*2.4,r=Math.sqrt(i/46)*36,x=64+Math.cos(a)*r,y=64+Math.sin(a)*r,s=12+(i*37%17),G=g.createRadialGradient(x,y,0,x,y,s);G.addColorStop(0,`rgba(255,255,255,${.10+(i%5)*.02})`);G.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=G;g.fillRect(0,0,128,128)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t})();
@@ -175,7 +183,7 @@ let busy=0;const startUI=()=>{if(!ready)return;$('start').disabled=$('cont').dis
 let who=+load('who',0)|0,my=[];const own=()=>my.find(d=>d.id===who),cast=()=>CAST.find(c=>c.id===who),dress=w=>{const n=hero&&hero.k!==w;hero?.set(w);L2?.gh.set(w);if(!n)return;stage.rot=stage.vel=0;if(w===1)stageSiu(stage.ask,true);else{stageStop();stage.turn=1}},wear=()=>{const c=cast(),w=c||own()?who:0;busy=c?c.id:0;startUI();if(c){const b=$('whos').querySelector(`[data-k="${c.id}"]`);b.setAttribute('aria-busy',true);fetchHero(c.id,setMine).then(()=>{if(who===c.id){dress(who);busy=0;startUI()}},()=>{if(who!==c.id)return;toast('캐릭터를 받지 못했어요','인터넷 연결을 확인하고 다시 골라 주세요',4000);who=0;wear()}).finally(()=>b.removeAttribute('aria-busy'))}else dress(w);for(const b of $('whos').children)b.setAttribute('aria-pressed',+b.dataset.k===w);$('myx').hidden=!own()};$('whos').onclick=e=>{const b=e.target.closest('button');if(b){const k=+b.dataset.k,same=hero?.k===k;stage.ask=k===1;if(stage.ask&&hero&&stageFit())audio();/* 소리는 누르는 순간에만 켤 수 있다 */who=k;save('who',who);wear();if(same&&stage.ask)stageSiu(true,false)}};
 let uiM='';function ui(){if(uiM!==mode){uiM=mode;if(!$('sndp').hidden)sndOpen(false)}$('title').hidden=mode!=='title';$('stop').hidden=mode!=='pause';$('end').hidden=mode!=='end';const p=mode==='play'||mode==='pause';$('hud').hidden=!p;$('rail').hidden=!p||!!W?.void;$('orb').hidden=!p||!W?.void;$('pause').hidden=mode!=='play';$('jump').hidden=mode!=='play'||!touch;rest();
  $('how').textContent=touch?'왼쪽을 밀어 이동, 오른쪽 빈 곳을 끌어 둘러보기. 벽을 향해 점프하면 매달려 올라가요':'WASD 이동, 마우스로 끌어 둘러보기, 휠로 확대와 축소, 스페이스 점프. 벽을 향해 점프하면 매달려 올라가요';
- $('sub').innerHTML=chap===2?'벽과 천장을 걸어 <br>별의 심장까지 가세요':'탑을 넘어 별까지 올라가 <br>하늘 정거장의 구조선을 찾으세요';$('c2').hidden=!open2();$('chs').classList.toggle('one',!open2());$('c1').setAttribute('aria-pressed',chap!==2);$('c2').setAttribute('aria-pressed',chap===2);const b=(chap===2?best2:best).hard;$('best').hidden=!b;if(b)$('best').textContent='내 최고 기록 '+mmss(b);sndUI();const r=load(chap===2?'run2':'run',null);$('cont').hidden=!r||!ready;if(r)$('cont').textContent=`이어서 오르기 (${r.hard?'':'예전 순한맛 '}${chap===2?Math.round(r.max||0)+'%':Math.max(0,Math.round(r.p[1]))+'m'})`;if(S)$('lamp').hidden=S.hard&&!S.prac;$('pick').hidden=!ready||!dev;$('rk').hidden=!Rank.on;$('full').hidden=!document.fullscreenEnabled;$('gh').hidden=!race;$('gh').textContent='그림자: '+(gOn?'켬':'끔');if(ready)fpsUI()}
+ $('sub').innerHTML=chap===2?'벽과 천장을 걸어 <br>별의 심장까지 가세요':'탑을 넘어 별까지 올라가 <br>하늘 정거장의 구조선을 찾으세요';$('c2').hidden=!open2();$('chs').classList.toggle('one',!open2());$('c1').setAttribute('aria-pressed',chap!==2);$('c2').setAttribute('aria-pressed',chap===2);const b=(chap===2?best2:best).hard;$('best').hidden=!b;if(b)$('best').textContent='내 최고 기록 '+mmss(b);sndUI();const r=load(chap===2?'run2':'run',null);$('cont').hidden=!r||!ready;if(r)$('cont').textContent=`이어서 오르기 (${r.hard?'':'예전 순한맛 '}${chap===2?Math.round(r.max||0)+'%':Math.max(0,Math.round(r.p[1]))+'m'})`;if(S)$('lamp').hidden=S.hard&&!S.prac;$('pick').hidden=!ready||!dev;$('rk').hidden=!Rank.on;$('full').hidden=!document.fullscreenEnabled;$('gh').hidden=!race;$('gh').textContent='그림자: '+(gOn?'켬':'끔');if(ready)fpsUI();if(mode==='title'&&chap===2||mode==='end'&&W&&!W.void&&open2())prep2()}
 function put(d){S=newState(W,d.hard);if(W.void){const n=W.drops.length;Object.assign(S,{cp:Math.min(d.cp|0,W.lamps.length-1),clock:d.clock,falls:d.falls,max:d.max,prog:d.prog|0,pt:d.pt,kt:d.kt,prac:!!d.prac,drops:Array.from({length:n},(_,i)=>!!d.drops?.[i])});spawn(W,S);return}let{p,g,v,...o}=d;if(v!==MAPV&&p){let b=null;for(const q of W.path)if(!q.kind&&!q.o.wind&&q.top<=p[1]+.6)b=q;o.cp=0;W.lamps.forEach((L,i)=>{if(L.b&&L.h<=p[1]+.6)o.cp=i});p=b?b.stand.clone().applyMatrix4(b.m).toArray():W.lamps[0].pos.toArray()}Object.assign(S,o,{drops:W.drops.map((_,i)=>!!o.drops?.[i])});if(!S.hard||!g){spawn(W,S)}else{S.p.fromArray(p);S.p.y+=.3;S.g=null;S.peak=S.p.y;S.fl=d.fl|0}}
 /* 이어서 오를 때 적던 길도 이어 적는다. 예전 판처럼 적어 둔 길이 없으면 이번 판은 길을 남기지 않는다 */
 function reTrail(d){const a=d.tr&&!d.prac&&unpack(d.tr.d);trail=a?newTrail(+d.tr.c0||0,a):null;if(!whole(trail,S.clock))trail=null}
@@ -250,16 +258,27 @@ function orb(dt){const w=where();at2=Math.abs(w-at2)>6?w:at2+(w-at2)*Math.min(1,
  const hi=Math.max(at2,S.max/100*W.N),z=L.findLastIndex(a=>atk>=a),k=Math.round(at2*8)+'|'+Math.round(hi*4)+'|'+z;if(k===orbO)return;orbO=k;
  L.forEach((a,i)=>{const s=a/W.N+G,e=(L[i+1]??W.N)/W.N-G;orbA[i*3+1].setAttribute('d',arc(s,Math.min(e,hi/W.N)));orbA[i*3+2].setAttribute('d',arc(s,Math.min(e,at2/W.N)))});
  $('ome').setAttribute('transform',`rotate(${(at2/W.N*360).toFixed(1)})`);$('ozn').textContent=Math.max(0,z)+1;$('onm').textContent=W.lamps[Math.max(0,z)].name}
-let wide=1,danK=0,heart=0;const DT=1/120,camT=V(),dir=V(),o1=V(),o2=V(),M4=new T.Matrix4(),Q0=new T.Quaternion(),pp=V();let acc=0,last=0,beatN=0,trailT=0,hudT='',clkT='',saveT=0,slow=0,fast=0;
+let wide=1,danK=0,heart=0;const DT=1/120,camT=V(),dir=V(),o1=V(),o2=V(),M4=new T.Matrix4(),Q0=new T.Quaternion(),pp=V();let acc=0,dtA=1/60,railH='',railB='',clkN=0,last=0,beatN=0,trailT=0,hudT='',clkT='',saveT=0,slow=0,fast=0;
+/* 떠다니는 먼지. 큰 함수 안에 두면 브라우저가 빠르게 바꿔 주지 못해서 따로 뺐다 */
+function drift(P,dt,t){const A=P.array;for(let i=0,k=0;k<A.length;i++,k+=3){A[k]=((A[k]+dt*2.6)%40+40)%40;A[k+1]=((A[k+1]+dt*Math.sin(t+i)*.3)%40+40)%40;A[k+2]=((A[k+2]+dt*1.1)%40+40)%40}P.needsUpdate=true}
+/* 90번, 144번 화면이나 장면이 빠지는 기기에서는 걸음 수가 고를 수 없다. 그래서 그리는 동안만 지나온 두 자리(pa, pb) 사이의, 시간에 꼭 맞는 자리로 옮겨 매끄럽게 한다.
+   판정과 기록은 그대로고, 그린 뒤 되돌린다. 걸음이 고른 60번, 120번 화면에서는 저절로 꺼진다(smK 0). 돌려주는 값은 옮긴 시간(초) */
+const seen=V(),pa=V(),pb=V();let smK=0;
+function glide(){const p=S.p;seen.copy(p);if(smK<=0||mode!=='play'&&mode!=='pause'||p.distanceToSquared(pb)>.25||pb.distanceToSquared(pa)>.25)return 0;
+ const u=Math.min(1.5,Math.max(0,.75-acc/DT))*smK;if(u<=1)p.lerp(pb,u);else p.lerpVectors(pb,pa,u-1);return u*DT}
 function tick(dt){time+=dt;U.time.value=time;lock=Math.max(0,lock-dt*.85);
  if(mode==='play'){acc+=dt;let ix=(K.r-K.l)+sx,iy=(K.u-K.d)-sy;const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}if(l>=.12)S[stick?'pt':'kt']=(S[stick?'pt':'kt']||0)+dt;/* 손가락으로 움직인 시간, 키보드로 움직인 시간 */if(l<.12||S.done||lock>.25)ix=iy=0;const c=Math.cos(yaw),s=Math.sin(yaw),I={x:s*iy-c*ix,z:c*iy+s*ix,j:!!K.j||jumps.size>0,jp:!!K.jp&&!S.done&&lock<=.25};
-  while(acc>=DT){step(W,S,I,DT);if(trail&&!S.done)rec(trail,S);I.jp=false;K.jp=0;acc-=DT}events();look+=dt;
+  /* 한 장면에 몇 걸음 계산할지. 60번 화면은 늘 두 걸음씩: 그냥 나누면 시계 오차로 한 걸음, 두 걸음, 세 걸음이 섞여서 울컥거린다. 시간은 한 걸음(0.008초) 안에서 늘 맞는다 */
+  dtA+=(dt-dtA)*.1;const m=Math.round(dtA/DT);let go=Math.abs(acc-m*DT)<.75*DT?m:Math.max(0,Math.round(acc/DT));
+  for(;go>0;go--){pa.copy(pb);pb.copy(S.p);const rev=W.rev;step(W,S,I,DT);if(W.rev!==rev){pa.copy(S.p);pb.copy(S.p)}if(trail&&!S.done)rec(trail,S);I.jp=false;K.jp=0;acc-=DT}events();look+=dt;
+  smK+=T.MathUtils.clamp((Math.abs(dtA/DT-m)>.06?1:0)-smK,-.04,.04);
   if(look>.9&&Math.hypot(ix,iy)>.3&&!S.climb){const d=Math.atan2(Math.sin(S.face-yaw),Math.cos(S.face-yaw));if(Math.abs(d)<2.5)yaw+=d*Math.min(1,dt*1.25);if(look>2.5)pitch+=(.3-pitch)*Math.min(1,dt*.7)}
   /* 고리가 발밑에 있는 발판에서는 아래가 보이게 내려다본다 */
   if(W.void&&S.g&&look>.9&&W.tips.some(d=>d.drop&&d.from===S.g.path))pitch+=(.98-pitch)*Math.min(1,dt*2.4);
   if((saveT+=dt)>6){saveT=0;if(S.hard)store()}}
  else if(mode==='title')step(W,S,{x:0,z:0,j:false,jp:false},Math.min(dt,.02)),S.ev.length=0;
  else if(mode==='end')S.t+=dt;
+ const lag=glide();
  // 물건들
  if(!W.void)for(const b of W.bodies)if(b.kind){b.mesh.matrix.copy(b.m);if(b.kind==='fall'&&b.ft>0&&b.ft<.75&&!calm)b.mesh.matrix.premultiply(M4.makeTranslation(Math.sin(b.ft*95)*.035,-b.ft*.06,Math.cos(b.ft*80)*.035));if(b.name==='manta')rayV(b);else b.mesh.visible=!(b.kind==='fall'&&b.ft>1.9&&b.ft<3.4)&&b.s>.15;if(b.glow){b.glow.position.set(b.pos.x,b.box.min.y-.03,b.pos.z);b.glow.visible=b.mesh.visible}if(b.on){const m=b.solid?b.on:b.off;if(b.mesh.material!==m){b.mesh.material=m;b.mesh.castShadow=b.solid}b.glow.material.opacity=b.solid?.4:.08}}
  if(S.lt>0&&S.g?.kind==='launch'){const k=S.lt/.6;launchRing.visible=true;launchRing.position.set(S.g.pos.x,S.g.box.max.y+.06,S.g.pos.z);launchRing.scale.setScalar(2.4-1.6*k);launchRing.material.opacity=k}else launchRing.visible=false;
@@ -276,7 +295,7 @@ function tick(dt){time+=dt;U.time.value=time;lock=Math.max(0,lock-dt*.85);
  stageMove(dt);if(stage.on){blob.visible=true;blob.position.set(STG.x,STG.y+.012,STG.z);blob.scale.setScalar(1.15);blob.material.opacity=.42}
  hero.update(dt,stage.on?stage.S:S,{night:U.night.value,floor:stage.on?STG.y:h?h.y:null,calm:mode==='title',yaw,siu,go:stage.on?stage.go:siuGo,stay:stage.on,rot:stage.on?stage.rot:0,step:v=>{if(mode!=='play')return;if(foot(v)==='sand'&&v>.5)puff(S.p,2,.7,'#d9ae78',.05)}});
  // 먼지
- const P=motes.geometry.attributes.position;for(let i=0;i<P.count;i++){let x=P.getX(i)+dt*2.6,y=P.getY(i)+dt*Math.sin(time+i)*.3,z=P.getZ(i)+dt*1.1;P.setXYZ(i,((x%40)+40)%40,((y%40)+40)%40,((z%40)+40)%40)}P.needsUpdate=true;
+ drift(motes.geometry.attributes.position,dt,time);
  for(const d of pf)if(d.l>0){d.l-=dt;d.v.y-=d.g*.25*dt;d.v.multiplyScalar(1-dt*1.9);d.m.position.addScaledVector(d.v,dt);const k=1-d.l/d.q;d.m.scale.setScalar(d.r*(.45+k*1.5));d.m.material.opacity=.62*Math.min(1,d.l*2.2)*Math.min(1,k*9+.2);d.m.material.rotation+=dt*.3;if(d.l<=0)d.m.visible=false}
  // 카메라
  if(mode==='title'){const a=.42+Math.sin(time*.05)*.16,wd=cam.aspect>1,D=wd?50:62;o1.set(Math.sin(a)*D,0,-Math.cos(a)*D);cam.position.copy(o1);cam.position.y=groundH(o1.x,o1.z)+(wd?3.2:3.6);cam.lookAt(0,wd?26:24,0);if(wd)cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.17,0,innerWidth,innerHeight);tone(8)}
@@ -285,12 +304,13 @@ function tick(dt){time+=dt;U.time.value=time;lock=Math.max(0,lock-dt*.85);
   cam.position.copy(o1).addScaledVector(dir,dist);const gy=W.void?-1e9:groundH(cam.position.x,cam.position.z)+.35;if(cam.position.y<gy)cam.position.y=gy;if(shake>0){shake=Math.max(0,shake-dt*1.6);cam.position.x+=(Math.random()-.5)*shake*.5;cam.position.y+=(Math.random()-.5)*shake*.5}
   cam.lookAt(o1.x,o1.y+.12,o1.z);hero.show(dist>1.15);tone(camT.y)}
  if(W.void)L2.update(dt,S,cam.position,time,mode);
- if(shade){if(mode==='title'||!gOn||!race)shade.G.visible=false;else shade.show(mode==='pause'?0:dt,S.clock-gT0,S.F,S.p,cam.position)}
+ if(shade){if(mode==='title'||!gOn||!race)shade.G.visible=false;else shade.show(mode==='pause'?0:dt,Math.max(0,S.clock-gT0-lag),S.F,S.p,cam.position)}
  skyO.far.position.copy(cam.position);skyO.storm.position.y=125-cam.position.y;motes.position.set(cam.position.x-20,cam.position.y-20,cam.position.z-20);
  const f=mode==='title'?o2.set(14,8,-8):o2.copy(S.p);sun.target.position.copy(f);sun.position.copy(f).addScaledVector(SUN,75);
  R.render(scene,cam);if(stage.on)stageDraw();
- if(mode!=='title'){if(W.void)orb(dt);const m=Math.max(0,Math.round(W.void?at2/W.N*100:S.p.y)),n=S.drops.filter(Boolean).length,s=m+'|'+n+'|'+S.cp+(W.void?'|'+Math.max(m,Math.round(S.max)):'')+S.done,c=mmss(S.clock);if(c!==clkT)$('tm').textContent=clkT=c;if(s!==hudT){hudT=s;$('hi').textContent=W.void?'최고 '+Math.max(m,Math.round(S.max))+'%':'';$('m').firstChild.data=m;$('m').lastChild.textContent=W.void?'%':'m';$('dr').textContent=n+'/'+W.drops.length;$('rail').querySelectorAll('b').forEach((e,i)=>e.classList.toggle('on',i<W.lamps.length?i<=S.cp:S.done))}
-  $('rail').children[0].style.height=Math.min(100,S.max/W.top*100)+'%';$('rail').children[1].style.bottom=T.MathUtils.clamp(S.p.y/W.top*100,0,100)+'%'}
+ if(mode!=='title'){if(W.void)orb(dt);const m=Math.max(0,Math.round(W.void?at2/W.N*100:S.p.y)),n=S.drops.filter(Boolean).length,s=m+'|'+n+'|'+S.cp+(W.void?'|'+Math.max(m,Math.round(S.max)):'')+S.done,c=mmss(S.clock);if(c!==clkT&&(clkN^=1))$('tm').textContent=clkT=c;if(s!==hudT){hudT=s;$('hi').textContent=W.void?'최고 '+Math.max(m,Math.round(S.max))+'%':'';$('m').firstChild.data=m;$('m').lastChild.textContent=W.void?'%':'m';$('dr').textContent=n+'/'+W.drops.length;$('rail').querySelectorAll('b').forEach((e,i)=>e.classList.toggle('on',i<W.lamps.length?i<=S.cp:S.done))}
+  const rh=Math.min(100,S.max/W.top*100).toFixed(1)+'%',rb=T.MathUtils.clamp(S.p.y/W.top*100,0,100).toFixed(1)+'%';if(rh!==railH)$('rail').children[0].style.height=railH=rh;if(rb!==railB)$('rail').children[1].style.bottom=railB=rb}
+ S.p.copy(seen);
  Snd.update(dt,{ch2:!!W.void,tf:S.tf??1,mode,k:W.void?.35:Math.min(1,Math.max(0,S.p.y/W.top)),vy:S.v.y,sp:Math.hypot(S.v.x,S.v.z),air:!S.g&&!S.climb&&!S.wind,gust:!!S.wind||S.g?.name==='manta'&&S.g.u>0&&S.g.u<1,zone:S.cp,done:S.done})}
 /* 느린 기기에서는 해상도 → 그림자 순서로 자동 절약 */
 let shLow=false;function shadow(low){const n=low?1024:touch?1536:2048;shLow=low;if(sun.shadow.map?.width===n)return;const old=sun.shadow.map,d=new T.DepthTexture(n,n,T.UnsignedIntType);d.compareFunction=T.LessEqualCompare;d.minFilter=d.magFilter=T.LinearFilter;
@@ -312,6 +332,6 @@ let run=true;function frame(now){const raw=(now-last)/1000||0;last=now;tune1(raw
 /* ── 불러오기 ── */
 const TOTAL=3.4e6;let got=0;async function blobOf(u){const r=await fetch(u);if(!r.ok)throw Error(u);const rd=r.body.getReader(),ch=[];for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('start').textContent='불러오는 중 '+Math.min(99,got/TOTAL*100|0)+'%'}return new Blob(ch,{type:/jpg$/.test(u)?'image/jpeg':'application/json'})}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>W&&!W.void&&(mode==='play'||mode==='pause')?{v:MAPV,hard:S.hard,cp:S.cp,p:S.p.toArray(),g:!!S.g,clock:S.clock,t:S.t,falls:S.falls,max:S.max,drops:S.drops,fl:S.fl,prac:!!S.prac}:{});
-async function boot(d){ui();try{const[data]=await Promise.all([blobOf('data/props.json').then(async b=>JSON.parse(await b.text())),textures(blobOf)]);$('start').textContent='사막을 만드는 중';await new Promise(r=>setTimeout(r,30));buildScene(data);quality();R.compile(scene,cam);ready=true;startUI();S=newState(W,hard);ui();if(d?.clock>0){put(d);enter();mode='pause';ui()}requestAnimationFrame(frame)}catch(e){console.error(e);$('start').textContent='불러오지 못했어요. 새로고침해 주세요'}}
+async function boot(d){ui();try{const[data]=await Promise.all([blobOf('data/props.json').then(async b=>JSON.parse(await b.text())),textures(blobOf)]);$('start').textContent='사막을 만드는 중';await new Promise(r=>setTimeout(r,30));buildScene(data);quality();tone(8);/* 하늘빛이 정해진 뒤에 그려야 게임 중에 쓰는 것과 똑같이 준비된다 */{const f=W1.bodies.find(b=>b.off);warm(scene,f?[f.on,f.off]:[],f?.mesh.geometry)}ready=true;startUI();S=newState(W,hard);ui();if(d?.clock>0){put(d);enter();mode='pause';ui()}requestAnimationFrame(frame)}catch(e){console.error(e);$('start').textContent='불러오지 못했어요. 새로고침해 주세요'}}
 window.__g={get trail(){return trail},get shade(){return shade},get race(){return race},rival:(...a)=>{race=rival(...a);lineUp()},lineUp,stage,cam2,set zm(v){zm=zt=v;dist=v*5.4},hero:()=>hero,cam3:cam,get S(){return S},get W(){return W},K,tick,R,set run(v){run=v},cam:(y,p)=>{yaw=y;pitch=p;look=0},get mode(){return mode},put,enter,V};
 hot?.ready?hot.ready(boot):boot(hot?.data);
